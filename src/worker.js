@@ -11,7 +11,15 @@ function reply(data,status=200,cookie=""){
 async function gateway(req,env){
   const url=new URL(req.url);
   if(url.pathname==="/admin"||url.pathname==="/admin/")return Response.redirect(SERVICE+"/admin",302);
-  if(url.pathname==="/health" && req.method==="GET")return reply({service:"physioconnect-web",status:"ok"});
+  if(url.pathname==="/health" && req.method==="GET"){
+    try{
+      const upstream=await env.CARE.fetch(new Request(SERVICE+"/health",{redirect:"manual"}));
+      const data=await upstream.json();
+      if(upstream.ok&&data.service==="physioconnect"&&data.status==="ok")
+        return reply({service:"physioconnect-web",status:"ok",api:"connected",...(data.database==="postgres"?{database:"postgres"}:{})});
+    }catch{}
+    return reply({service:"physioconnect-web",status:"unavailable"},503);
+  }
   if(url.pathname!=="/api/care")return reply({error:"Page unavailable."},404);
   if(req.method!=="POST")return reply({error:"POST required."},405);
   if(req.headers.get("origin")!==url.origin || req.headers.get("x-physio-web")!=="1" ||
@@ -31,8 +39,10 @@ async function gateway(req,env){
   try{
     const headers={"Content-Type":"application/json"};
     if(!OPEN.has(action))headers["X-Physio-Session"]=token;
-    const upstream=new Request(SERVICE+"/v1",{method:"POST",headers,body:JSON.stringify(body),redirect:"error",signal:AbortSignal.timeout(25000)});
+    // Cloudflare service bindings accept manual redirects. Do not follow a redirect with user credentials.
+    const upstream=new Request(SERVICE+"/v1",{method:"POST",headers,body:JSON.stringify(body),redirect:"manual"});
     const res=await env.CARE.fetch(upstream);
+    if(res.status>=300 && res.status<400)throw new Error("Unexpected redirect");
     const result=await res.json();
     const next=result.token;
     delete result.token;
@@ -47,7 +57,7 @@ async function gateway(req,env){
     }
     return reply(result,200,action==="logout"||action==="withdraw"?"expired":"");
   }catch{
-    return reply({error:"The service did not respond. Check your visits before retrying a request."},503,action==="logout"?"expired":"");
+    return reply({error:OPEN.has(action)?"Unable to reach the sign-in service. Try again in a moment.":"The service did not respond. Check your visits before retrying a request."},503,action==="logout"?"expired":"");
   }
 }
 export default {fetch:gateway};

@@ -107,3 +107,22 @@ test("review portal uses the renamed account",async()=>{
  const r=await worker.fetch(new Request("https://physioconnect.roobinapps.workers.dev/admin"),{});
  assert.equal(r.headers.get("location"),"https://physioconnect-next.roobinapps.workers.dev/admin");
 });
+test("registration uses a Workers-compatible request without following credential redirects",async()=>{
+ const ok=await call({action:"register"},stub(req=>{
+   assert.equal(req.redirect,"manual");
+   return Response.json({error:"Enter a valid email address."},{status:400});
+ }));
+ assert.equal(ok.status,400);
+ const redirect=await call({action:"register"},stub(()=>Response.redirect("https://example.invalid/")));
+ assert.equal(redirect.status,503);assert.equal(redirect.headers.get("set-cookie"),null);
+ assert.doesNotMatch((await redirect.json()).error,/visits/);
+});
+test("website health checks its actual backend and allows only a public status",async()=>{
+ const req=new Request("https://physioconnect.roobinapps.workers.dev/health");
+ assert.equal((await worker.fetch(req,{})).status,503);
+ const ok=await worker.fetch(req,stub(r=>{
+   assert.equal(r.url,"https://physioconnect-next.roobinapps.workers.dev/health");
+   return Response.json({service:"physioconnect",status:"ok",database:"postgres",private:"hidden"});
+ }));
+ assert.deepEqual(await ok.json(),{service:"physioconnect-web",status:"ok",api:"connected",database:"postgres"});
+});
