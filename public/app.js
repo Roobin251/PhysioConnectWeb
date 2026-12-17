@@ -84,7 +84,8 @@ function nav(){
  const links=practitioner()?['today','visits','hours','messages','profile']:['explore','visits','messages','profile'];
  head.innerHTML=`<div class="shell top"><a class="brand" href="#${practitioner()?'today':'explore'}"><img src="/logo.svg" alt="" width="39" height="39">Physio<span>Connect</span></a><nav>${links.map(k=>`<a href="#${k}" ${route.split('/')[0]===k?'aria-current="page"':''}>${icon(k==='hours'?'visits':k)}${pageTitle(k)}</a>`).join('')}</nav><aside>${action('lang',icon('globe')+t('தமிழ்','English'),'plain')}${session?`<a class="round" href="#bell" aria-label="Notifications">${icon('bell')}<span id="badge"></span></a>${action('logout',icon('exit'),'plain','aria-label="Sign out" title="Sign out"')}`:action('login',t('Sign in','உள்நுழைய')+icon('arrow',16))}</aside></div>`;
  foot.innerHTML=`<div class="shell"><span>PhysioConnect · ${t('Salem, Tamil Nadu','சேலம், தமிழ்நாடு')}</span><div>${action('help',t('Help & privacy','உதவி'),'text')}<a href="/admin" target="_blank" rel="noopener">Practitioner review ${icon('arrow',15)}</a></div></div>`;
- if(session&&session.me.role&&route!=="bell")refreshBadge();
+ if(route==='setup')head.querySelector('nav')?.setAttribute('hidden','');
+ if(session&&session.me.role&&route!=="bell"&&route!=="setup")refreshBadge();
 }
 async function refreshBadge(){
  const user=session?.me.id;
@@ -159,10 +160,17 @@ function emailCheck(kind,values,challenge){
    finally{restart.disabled=false;resend.disabled=Date.now()<resendAfter}
  });
 }
+function needsSetup(){
+ if(!session?.me.role)return false;
+ if(practitioner())return !session.profile;
+ const u=session.me;
+ return u.role==='patient'&&(!u.fullName?.trim()||(!u.detailsConfirmed&&!u.phone&&!u.address));
+}
 function finishLogin(){
  delete dialog.dataset.locked;close();
  if(!session.me.role){rolePicker();return}
- const next=practitioner()?'today':returnRoute||'explore';returnRoute='';go(next);
+ if(needsSetup()){go('setup');return}
+ const next=practitioner()?'today':returnRoute&&returnRoute!=='setup'?returnRoute:'explore';returnRoute='';go(next);
 }
 function rolePicker(){
  show(t('How will you use PhysioConnect?','எவ்வாறு பயன்படுத்த விரும்புகிறீர்கள்?'),`<p>Choose one role for this account. This choice is permanent.</p><form class="stack" id="role"><label><select name="role" required>${option('','Choose a role','')}${option('patient',t('Patient · Find care','நோயாளர்'))}${option('therapist',t('Physiotherapist · Set up my practice','இயன்முறை மருத்துவர்'))}</select></label>${submit(t('Continue','தொடரவும்'))}${action('logout','Sign out','text')}</form>`);
@@ -389,11 +397,17 @@ async function alerts(id){
 
 
 async function reloadSession(){session=await api('me')}
-function profile(){
+function profile(setup=false){
  const u=session.me,p=session.profile||{},therapist=practitioner();
- main.innerHTML=`<div class="shell narrow space">${titleBlock(therapist?'Practice profile':pageTitle('profile'),therapist?'Details shared with patients and the review team':'Your personal details',action('logout',t('Sign out','வெளியேறு'),'outline'))}
- ${therapist?`<div class="card setup"><b>${p.verified?'Verified':p.feedback?'Returned for changes':p.hasProof?'Awaiting review':'Complete your application'}</b><p>${e(p.feedback||'Only verified practices with services and working hours can receive bookings. Changing credentials triggers a new review.')}</p></div>`:''}
+ const intro=setup?`<section class="setupWelcome"><div><span>${therapist?'Practitioner registration':t('Your patient account','உங்கள் நோயாளர் கணக்கு')}</span>
+ <h1>${therapist?'Set up your practice':t('Welcome, ','வணக்கம், ')+e(u.fullName.trim().split(/\s+/)[0]||t('there','நண்பரே'))}</h1>
+ <p>${therapist?'Enter your credentials, clinic location and services. Only the review team can see your proof.':t('Check your name before you explore care. You can add a phone number and home visit address now or later.','உங்கள் பெயரைச் சரிபார்க்கவும். தொலைபேசி எண் மற்றும் முகவரியைப் பிறகும் சேர்க்கலாம்.')}</p></div>
+ <img src="/logo.svg" alt="" width="62" height="62"></section>`:titleBlock(therapist?'Practice profile':pageTitle('profile'),therapist?'Details shared with patients and the review team':'Your personal details',action('logout',t('Sign out','வெளியேறு'),'outline'));
+ main.innerHTML=`<div class="shell narrow space profileSpace">${intro}
+ ${therapist&&!setup?`<div class="card setup"><b>${p.verified?'Verified':p.feedback?'Returned for changes':p.hasProof?'Awaiting review':'Complete your application'}</b><p>${e(p.feedback||'Only verified practices with services and working hours can receive bookings. Changing credentials triggers a new review.')}</p></div>`:''}
  <form id="profileForm" class="card stack">
+ ${therapist?'<div class="stack" data-part="0">':''}
+ <h2>${therapist?'Professional details':t('Your details','உங்கள் விவரங்கள்')}</h2>
  ${input(t('Full name','முழுப் பெயர்'),'fullName',p.fullName||u.fullName,'required maxlength="120"')}
  ${therapist?`${input('Qualifications','qualifications',p.qualifications,'required maxlength="500"')}
  ${input('Professional registration · private','registration',p.registration,'required maxlength="150"')}
@@ -401,20 +415,21 @@ function profile(){
  ${input('Specialties','specializations',p.specializations,'required maxlength="300"')}
  ${area('About your practice and languages spoken','bio',p.bio,'required maxlength="1500"')}
  <label>${p.hasProof?'Replace document only if needed':'Private credential document'} · PDF, JPEG or PNG up to 650 KB<input type="file" accept="application/pdf,image/jpeg,image/png" name="proof" ${p.hasProof?'':'required'}></label>
- <hr><h2>Clinic location</h2>${input('Clinic name','clinicName',p.clinicName,'required maxlength="120"')}${area('Public address','clinicAddress',p.clinicAddress,'required maxlength="500"')}
+ </div><div class="stack" data-part="1"><h2>Clinic location</h2>${input('Clinic name','clinicName',p.clinicName,'required maxlength="120"')}${area('Public address','clinicAddress',p.clinicAddress,'required maxlength="500"')}
  <div class="bar"><small>Tap or move the map to position your public clinic pin.</small>${action('clinicGPS','Use GPS','text')}</div>
  <div id="practiceMap" class="map picker"></div><output id="coords"></output>
  <label class="tick"><input type="checkbox" required> I confirm the location and consent to listing my public practice details.</label>
  ${input('Home visit radius in km · 0 if unavailable','radius',p.radius??0,'required min="0" max="100"','number')}
- <hr><div class="bar"><h2>Services</h2>${action('addService','+ Add service','outline')}</div><small>Add one service per visit mode. Removing a service stops new requests for it.</small>
- <div id="services"></div>`:`${input(t('Phone','தொலைபேசி'),'phone',u.phone,'maxlength="30"','tel')}${area(t('Home address (optional)','வீட்டு முகவரி'),'address',u.address,'maxlength="500"')}`}
- ${submit(therapist?(p.hasProof?'Save practice':'Submit for review'):t('Save changes','சேமிக்கவும்'))}</form>
+ </div><div class="stack" data-part="2"><div class="bar"><h2>Services</h2>${action('addService','+ Add service','outline')}</div><small>Add one service per visit mode. Removing a service stops new requests for it.</small>
+ <div id="services"></div></div>`:`${input(t('Phone (optional)','தொலைபேசி (விரும்பினால்)'),'phone',u.phone,'autocomplete="tel" maxlength="30"','tel')}${area(t('Home address (optional)','வீட்டு முகவரி'),'address',u.address,'autocomplete="street-address" maxlength="500"')}<small>${t('We’ll fill this address in when you request a home visit. You can change it before booking.','வீட்டு வருகைக்கு முன்பதிவு செய்யும்போது முகவரியை மாற்றலாம்.')}</small>`}
+ ${submit(therapist?(p.hasProof?'Save practice':'Submit for review'):setup?t('Continue to find care','தொடரவும்'):t('Save changes','சேமிக்கவும்'))}</form>
  <div class="bar line">${action('help','Privacy & account removal','text')}${action('remove','Delete unused account','text danger')}</div></div>`;
  if(therapist){
   const point=p.id?p:cities.Salem;
   const coords=v=>{$('#coords').textContent=v.lat.toFixed(5)+', '+v.lng.toFixed(5)};
   currentMap=mountMap($('#practiceMap'),{center:point,zoom:p.id?15:12,pick:true,onMove:coords,translate:t});coords(point);
   (p.services?.length?p.services:[{}]).forEach(addService);
+  if(setup)practiceSteps($('#profileForm'));
  }
  bindForm('#profileForm',async(d,form)=>{
   if(therapist){
@@ -430,11 +445,43 @@ function profile(){
     proof=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(Error('File could not be read.'));r.readAsDataURL(d.proof)});
    }
    const {lat,lng}=currentMap.position;
-   if(!salemArea({lat,lng}))throw Error('Choose a clinic location in the Salem pilot area.');
+   if(!salemArea({lat,lng})&&!(p.id&&Math.abs(p.lat-lat)<0.0001&&Math.abs(p.lng-lng)<0.0001))throw Error('Choose a clinic location in the Salem pilot area.');
    await api('profile',{fullName:d.fullName,bio:d.bio,qualifications:d.qualifications,registration:d.registration,experience:+d.experience,specializations:d.specializations,clinicName:d.clinicName,clinicAddress:d.clinicAddress,radius:+d.radius,proof,services,lat,lng,revision:p.revision||0});
   }else await api('patient',d);
-  await reloadSession();toast(t('Changes saved','சேமிக்கப்பட்டது'));go(therapist&&!p.id?'hours':'profile');
+  await reloadSession();toast(t('Changes saved','சேமிக்கப்பட்டது'));
+  if(setup&&!therapist){finishLogin();return}
+  go(therapist&&!p.id?'hours':'profile');
  });
+}
+function practiceSteps(form){
+ const parts=$$('[data-part]',form),save=$('[type="submit"]',form);
+ let step=0;
+ form.insertAdjacentHTML('afterbegin','<div id="setupProgress" aria-live="polite"></div>');
+ save.insertAdjacentHTML('beforebegin','<div class="bar" id="stepControls"><button type="button" class="outline">Back</button><button type="button" class="btn">Continue</button></div>');
+ const [back,next]=$$('#stepControls button');
+ function draw(){
+   parts.forEach((group,i)=>{group.hidden=i!==step});
+   $('#setupProgress').innerHTML='<span>STEP '+(step+1)+' OF 3</span><progress aria-label="Practice setup" max="3" value="'+(step+1)+'"></progress>';
+   save.hidden=step!==2;next.hidden=step===2;back.hidden=step===0;
+   next.textContent=step===0?'Continue to clinic':'Continue to services';
+   form.querySelector('.error')?.remove();
+   window.scrollTo({top:0,behavior:'instant'});
+ }
+ function advance(){
+   if(step>=2)return;
+   const invalid=parts[step].querySelector(':invalid');
+   if(invalid){invalid.reportValidity();return}
+   if(step===0&&form.elements.proof.files[0]?.size>650000){toast('Choose a document up to 650 KB.');return}
+   if(step===1&&!salemArea(currentMap.position)){toast('Choose a clinic in the Salem pilot area.');return}
+   step++;draw();
+ }
+ back.onclick=()=>{if(step>0&&!form.dataset.busy){step--;draw()}};
+ next.onclick=advance;
+ form.addEventListener('keydown',event=>{
+   if(event.key==='Enter'&&event.target.tagName==='INPUT'&&step<2){event.preventDefault();advance()}
+ });
+ form.addEventListener('submit',event=>{if(step<2){event.preventDefault();event.stopImmediatePropagation();advance()}},true);
+ draw();
 }
 function addService(s={}){
  $('#services').insertAdjacentHTML('beforeend',`<section class="service stack" data-id="${e(s.id||crypto.randomUUID())}"><div class="bar"><strong>Consultation</strong>${action('removeService','Remove','text danger')}</div>
@@ -479,10 +526,14 @@ async function render(){
  close();currentMap?.destroy();currentMap=null;
  route=location.hash.slice(1)||(practitioner()?'today':'explore');
  let [page,arg]=route.split('/');
+ if(needsSetup()){
+  route='setup';nav();profile(true);window.scrollTo({top:0,behavior:'instant'});return;
+ }
  if(!session&&page!=='explore'){returnRoute=route;page='explore';route='explore';nav();exploration();auth();return}
+ if(page==='setup'){finishLogin();return}
  if(practitioner()&&page==='explore'){go('today');return}
  if(!practitioner()&&['hours','today'].includes(page)){go('explore');return}
- nav();window.scrollTo(0,0);
+ nav();window.scrollTo({top:0,behavior:'instant'});
  if(session&&!session.me.role){main.innerHTML='';rolePicker();return}
  if(page==='explore'){exploration();return}
  main.innerHTML=loading();
