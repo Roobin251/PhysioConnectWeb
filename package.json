@@ -1,0 +1,15 @@
+{
+  "name": "physioconnect-web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/web.test.js",
+    "build": "node --check public/app.js && node --check public/core.js && node --check public/map.js && node --check src/worker.js && npm test",
+    "dev": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
