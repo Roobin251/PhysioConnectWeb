@@ -1,6 +1,10 @@
 # PhysioConnect Web | Salem pilot
 
-The React migration is on the local branch `local/react-salem`. The comparison point is `3599c05`. This branch has no deployment of its own. The original Android app, public site, deployed Worker and Supabase data remain unchanged.
+[Open PhysioConnect](https://physioconnect.roobinapps.workers.dev/) · [Android early access](https://physioconnect.roobinapps.workers.dev/#/android) · [Android 2.5 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.5)
+
+Search for a physiotherapist in Salem, request a visit and message your practice in English or Tamil. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
+
+Use the Android page to get the signed APK for Android 7.0 or later, read the installation steps or check its SHA-256. The desktop page has a QR code for opening the same page on your phone. This repository contains the React website and gateway. The Android installer is attached to the release.
 
 ## Try the local build
 
@@ -43,4 +47,4 @@ Use `npm run dev` instead of the preview for live editing. Vite serves port 5173
 
 ## Deployment boundary
 
-The existing `wrangler.jsonc` service binding points to the live CARE Worker. Use the included local scripts for development. A source push to a production branch or a Wrangler deploy can affect real patients. Review the compatibility steps in [MIGRATION.md](MIGRATION.md) before considering a release.
+The `wrangler.jsonc` service binding points to the live CARE Worker. Use the included local scripts for development. A production branch push or Wrangler deploy can affect real patients. See [MIGRATION.md](MIGRATION.md) for compatibility and rollback. For each Android update, verify the uploaded APK against the signed file and update `src/lib/androidRelease.ts` and the browser test. The QR code points to the stable download page.

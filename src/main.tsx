@@ -22,10 +22,12 @@ import {
   Stethoscope,
   Globe2,
   ArrowUpRight,
+  Smartphone,
 } from "lucide-react";
 
 import "./theme.css";
 import { AppContext, type Context } from "./app/context";
+import { AndroidDownload } from "./features/AndroidDownload";
 import { Auth, Patient, RolePicker, Help } from "./features/Account";
 import { Today, Visits } from "./features/Visits";
 const Practice = lazy(() =>
@@ -104,12 +106,15 @@ function App() {
         ["messages", t("Messages", "செய்திகள்"), MessageCircle],
         ["profile", t("Profile", "விவரம்"), UserRound],
       ] as const);
-  const route = setup
-    ? "setup"
-    : path === "bell" || nav.some((n) => n[0] === path)
-      ? path
-      : home;
-  const protectedPath = !!path && path !== "explore";
+  const route =
+    path === "android"
+      ? "android"
+      : setup
+        ? "setup"
+        : path === "bell" || nav.some((n) => n[0] === path)
+          ? path
+          : home;
+  const protectedPath = !!path && path !== "explore" && path !== "android";
   const go = useCallback(
     (route: string, replace = false) => navigate("/" + route, { replace }),
     [navigate],
@@ -248,7 +253,7 @@ function App() {
       if (!leaving.current) prompt("login");
       return;
     }
-    if (session && setup && path !== "setup") {
+    if (session && setup && path !== "setup" && path !== "android") {
       go("setup", true);
       return;
     }
@@ -308,31 +313,34 @@ function App() {
   useEffect(() => {
     if (doctor && route === "profile") rememberPractice(true);
   }, [route, doctor]);
-  const content = loading ? (
-    <Loading />
-  ) : error ? (
-    <ErrorText error={error} retry={() => void restore()} />
-  ) : !session ? (
-    <Explore />
-  ) : !session.me.role ? (
-    <RolePicker />
-  ) : route === "setup" || route === "profile" ? (
-    doctor ? null : (
-      <Patient setup={setup} />
-    )
-  ) : route === "hours" ? (
-    <Hours />
-  ) : route === "today" ? (
-    <Today />
-  ) : route === "visits" ? (
-    <Visits tab={sub} />
-  ) : route === "messages" ? (
-    <Messages key={sub} id={sub} />
-  ) : route === "bell" ? (
-    <Alerts />
-  ) : (
-    <Explore />
-  );
+  const content =
+    route === "android" ? (
+      <AndroidDownload />
+    ) : loading ? (
+      <Loading />
+    ) : error ? (
+      <ErrorText error={error} retry={() => void restore()} />
+    ) : !session ? (
+      <Explore />
+    ) : !session.me.role ? (
+      <RolePicker />
+    ) : route === "setup" || route === "profile" ? (
+      doctor ? null : (
+        <Patient setup={setup} />
+      )
+    ) : route === "hours" ? (
+      <Hours />
+    ) : route === "today" ? (
+      <Today />
+    ) : route === "visits" ? (
+      <Visits tab={sub} />
+    ) : route === "messages" ? (
+      <Messages key={sub} id={sub} />
+    ) : route === "bell" ? (
+      <Alerts />
+    ) : (
+      <Explore />
+    );
   return (
     <AppContext.Provider value={ctx}>
       <a
@@ -369,6 +377,12 @@ function App() {
             </nav>
           )}
           <div className="row account">
+            {route !== "android" && (
+              <a href="#/android" className="btn soft androidLink">
+                <Smartphone />
+                <span>{t("Get the Android app", "ஆண்ட்ராய்டு செயலி")}</span>
+              </a>
+            )}
             {!session && (
               <Button
                 tone="quiet"
@@ -401,15 +415,25 @@ function App() {
             )}
           </div>
         </div>
-        {!session && (
-          <Button
-            tone="quiet"
-            className="mobileJoin"
-            onClick={() => ctx.auth(true)}
-          >
-            {t("Join as a practitioner", "நிபுணராகச் சேருங்கள்")}
-            <ArrowUpRight />
-          </Button>
+        {(!session || route !== "android") && (
+          <div className="mobileLinks">
+            {route !== "android" && (
+              <a href="#/android" className="btn soft">
+                <Smartphone />
+                {t("Get the Android app", "ஆண்ட்ராய்டு செயலி")}
+              </a>
+            )}
+            {!session && (
+              <Button
+                tone="quiet"
+                className="mobileJoin"
+                onClick={() => ctx.auth(true)}
+              >
+                {t("Join as a practitioner", "நிபுணராகச் சேருங்கள்")}
+                <ArrowUpRight />
+              </Button>
+            )}
+          </div>
         )}
       </header>
       <main

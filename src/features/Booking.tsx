@@ -439,8 +439,8 @@ export function BookingFlow({ initial: b }: { initial: Booking }) {
                         <Field
                           label={t("Home visit address", "வீட்டு முகவரி")}
                           hint={t(
-                            "Shared with this practice when you send the request.",
-                            "கோரிக்கையுடன் மையத்திற்கு அனுப்பப்படும்.",
+                            "Saved with your request. The practitioner can open the pin in Google Maps for a confirmed visit.",
+                            "கோரிக்கையுடன் சேமிக்கப்படும். சந்திப்பு உறுதியானதும் நிபுணர் இருப்பிடத்தை Google Maps இல் பார்க்கலாம்.",
                           )}
                         >
                           <textarea

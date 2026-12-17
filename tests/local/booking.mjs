@@ -2,6 +2,61 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isolatedCare } from "./care.mjs";
 import { day, cities } from "../../src/lib/core.js";
+test("Only the assigned practitioner gets home coordinates during a confirmed visit", async () => {
+  const { call, patient, therapist, second } = await isolatedCare();
+  const slots = await call(
+    "slots",
+    { therapistId: therapist.id, serviceId: "service1", date: day(1) },
+    patient.token,
+  );
+  const start = slots.slots[0].start;
+  const booking = await call(
+    "request",
+    {
+      therapistId: therapist.id,
+      serviceId: "service1",
+      quotedDuration: 30,
+      quotedPrice: 45000,
+      responseMinutes: 120,
+      mode: "Home",
+      requestId: crypto.randomUUID(),
+      start,
+      address: "Synthetic home",
+      ...cities.Salem,
+    },
+    patient.token,
+  );
+  const list = async (who) =>
+    (await call("appointments", {}, who.token)).appointments;
+  const first = async () => (await list(therapist))[0];
+  const pending = await first();
+  assert.equal(pending.lat, undefined);
+  assert.equal(pending.lng, undefined);
+  assert.equal(pending.address, undefined);
+  assert.ok(pending.travelKm > 0);
+  assert.equal((await list(patient))[0].address, "Synthetic home");
+  await call(
+    "decision",
+    { id: booking.id, status: "CONFIRMED" },
+    therapist.token,
+  );
+  assert.equal((await first()).lat, cities.Salem.lat);
+  assert.equal((await list(second)).length, 0);
+  const clock = Date.now;
+  try {
+    Date.now = () => start + 31 * 60000;
+    assert.equal((await first()).lat, undefined);
+  } finally {
+    Date.now = clock;
+  }
+  await call(
+    "decision",
+    { id: booking.id, status: "CANCELLED_BY_PATIENT" },
+    patient.token,
+  );
+  assert.equal((await first()).address, undefined);
+  assert.equal((await first()).lng, undefined);
+});
 async function setup() {
   const { call, patient, therapist, sql } = await isolatedCare();
   const forPatient = (action, data) => call(action, data, patient.token);

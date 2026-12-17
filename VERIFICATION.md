@@ -1,14 +1,16 @@
 # Local verification | 17 December 2026
 
-The final runs passed 65 checks with zero skipped. This total counts each test once, including 17 original web tests. It excludes repeated runs, manual checks and the original baseline. There was no separate 28-case role harness or review patch supplied with this brief. The available project archive included the same test filename. No missing tests are counted.
+The web, service and Android 2.5 suites passed 93 tests. This total counts each test once and excludes manual checks and baseline runs. The service and Android suites use the separate private projects.
 
 | Suite | Passed | Evidence |
 | --- | ---: | --- |
 | Existing web gateway and rules | 17 | Origin and cookie controls, OTP, geography, time, home privacy, scheduling |
-| React Testing Library and Vitest | 16 | Search retention, service precedence, ₹9,999 versus ₹10,000, expired requests, counts, split shifts |
+| React Testing Library and Vitest | 17 | Search retention, service precedence, ₹9,999 versus ₹10,000, expired requests, counts, split shifts and map URLs |
 | Shared Worker tests | 15 | Isolated authentication, mail, review, bookings and related service behavior |
-| New local service integration | 7 | Simultaneous requests, locks, cancellation, duplicate acceptance, decline, expiry and optional data sharing |
-| Chrome via Playwright | 10 | Compiled assets, local Worker, both roles, onboarding, email challenge, navigation, language, maps, appointment change, schedule and chat |
+| Local service integration | 8 | Locks, cancellation, duplicate acceptance, decline, expiry, optional sharing and home pin visibility |
+| Chrome via Playwright | 11 | Both roles, onboarding, email challenge, languages, maps, appointment change, schedule, chat and Android download |
+| Supabase adapter | 14 | Server adapter behavior using test data |
+| Android unit tests | 11 | Client rules, pin and directions URLs and home visit restrictions |
 
 ## What ran
 
@@ -29,6 +31,10 @@ The following commands summarize the final verification runs in their respective
 # PhysioConnectWorker
 npm.cmd run build
 npm.cmd test
+npm.cmd --prefix supabase test
+
+# PhysioConnectNext
+.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease
 
 # PhysioConnectWeb
 npm.cmd ci --no-fund --no-audit --prefer-offline
@@ -42,7 +48,7 @@ git diff --check
 npm.cmd run preview
 ```
 
-The local build uses Vite's native config loader. The production bundle contained 13 files including two local fonts, SVG artwork, headers and lazy feature chunks. The main script measured about 110 KB compressed. An asset allowlist and string check found none of the seeded accounts, old public scripts or checked secret identifiers. The web gateway implementation is unchanged.
+The local build uses Vite's native config loader. The production bundle includes two local fonts, SVG artwork, the download page QR code, headers and lazy feature chunks. The web gateway implementation is unchanged.
 
 ## Test coverage and limits
 
@@ -50,4 +56,4 @@ The local build uses Vite's native config loader. The production bundle containe
 - Chrome ran the patient and practitioner journey at 360 and 390 CSS pixels in English and Tamil. GPS denial, blocked external tiles and a 170 ms request delay were simulated. The patient chose Fairlands manually, compared two home options up to ₹500 and requested a ₹450 visit. The practitioner confirmed it and the patient saw the matching time after reload. Fixture screenshots are linked in the README.
 - The landing page was checked at 320, 360, 390, 640, 768, 1024 and 1440 px. A separate signed-in check used 200% CSS zoom. The signed-out page passed the selected automated axe checks. This is not a full WCAG certification. A native Tamil speaker should review the copy, especially specialist terms and errors. User-entered names and service descriptions remain in the language entered.
 - Changes to the original login-screen skip focus, sign-out routing, filter persistence and mobile practitioner link were verified locally. A midnight test initially advanced its query to a different day. It now checks the original service date across expiry.
-- No live Supabase data, Gmail delivery, push notifications, physical GPS, real OpenStreetMap responses, physical Android handoff or production reviewer actions were exercised. The new staff decision history and private document resizing need human review with staging credentials. The protected rescheduling contract requires an Android client update before release. See [the migration notes](MIGRATION.md).
+- Android 2.5 installed over 2.4 and launched on an API 35 emulator. The local tests did not exercise physical GPS, handoff to a physical phone, live Supabase records, external mail, push delivery or production reviewer actions. Review staff decisions and private document resizing with staging credentials. See [the migration notes](MIGRATION.md).

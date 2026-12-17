@@ -118,6 +118,18 @@ for (const width of [360, 390])
           .filter({ hasText: "Anitha" });
         await expect(card).toContainText("₹450");
         await card.locator(".primary").click();
+        const mapLinks = p.locator(
+          "dialog a[href^='https://www.google.com/maps/']",
+        );
+        await expect(mapLinks).toHaveCount(2);
+        await expect(mapLinks.first()).toHaveAttribute(
+          "href",
+          /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=11\.6658\d*%2C78\.1554$/,
+        );
+        await expect(mapLinks.last()).toHaveAttribute(
+          "href",
+          /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=11\.6658\d*%2C78\.1554$/,
+        );
         await expect(
           p.locator("button.choice[aria-pressed=true]"),
         ).toContainText("Knee rehabilitation");
@@ -153,6 +165,14 @@ for (const width of [360, 390])
         if (ta) await d.locator(".lang").click();
         await login(d, "practice");
         await expect(d.locator(".visit .REQUESTED")).toHaveCount(1);
+        await expect(
+          d.locator(".visit").filter({ hasText: "Fictional home" }),
+        ).toHaveCount(0);
+        await expect(
+          d
+            .locator(".visit button")
+            .filter({ hasText: /Navigate to patient|நோயாளியின் வீட்டிற்கு வழி/ }),
+        ).toHaveCount(0);
         const slotText = await d.locator(".visit strong").last().innerText();
         await fit(d);
         if (width === 360)
@@ -174,6 +194,21 @@ for (const width of [360, 390])
         await expect(d.locator(".metrics button b").first()).toHaveText("0");
         await d.locator(".metrics button").first().click();
         await expect(d.locator(".empty")).toBeVisible();
+        await d.goto("/#visits/upcoming");
+        await d
+          .locator(".visit button")
+          .filter({ hasText: /Navigate to patient|நோயாளியின் வீட்டிற்கு வழி/ })
+          .first()
+          .click();
+        await expect(d.locator("dialog a")).toHaveAttribute(
+          "href",
+          "https://www.google.com/maps/dir/?api=1&destination=11.672%2C78.14",
+        );
+        await expect(d.locator("dialog a")).toHaveAttribute(
+          "rel",
+          /noreferrer/,
+        );
+        await d.keyboard.press("Escape");
         await p.reload();
         await expect(p.locator("nav")).toBeVisible();
         await p.locator("main .row button").first().click();
@@ -195,6 +230,39 @@ for (const width of [360, 390])
         await d.close();
       },
     );
+test("public Android download has a working header path and link in both languages", async ({
+  page: p,
+}) => {
+  await guard(p);
+  await p.goto("/");
+  for (const w of [1360, 1024, 820, 768, 390, 360, 320]) {
+    await p.setViewportSize({ width: w, height: 840 });
+    await expect(p.locator('header a[href="#/android"]:visible')).toHaveCount(
+      1,
+    );
+    await fit(p);
+    await p.locator('header a[href="#/android"]:visible').click();
+    await expect(p.locator(".apk")).toHaveAttribute(
+      "href",
+      "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.5/PhysioConnect-2.5.apk",
+    );
+    await expect(p.locator("dialog")).toHaveCount(0);
+    await fit(p);
+    if (w === 1360 || w === 360)
+      await p.screenshot({
+        path: ".local/android-" + w + ".png",
+        fullPage: true,
+      });
+    await p.locator(".lang").click();
+    await fit(p);
+    await p.locator(".lang").click();
+    await p.locator(".backToWeb").click();
+    await expect(p.locator(".search")).toBeVisible();
+  }
+  await p.goto("/#/android");
+  await p.reload();
+  await expect(p.locator(".apk")).toBeVisible();
+});
 test("keyboard zoom equivalent, fallback location and appointment change", async ({
   page: p,
 }) => {

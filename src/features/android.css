@@ -1,0 +1,184 @@
+.mobileLinks {
+  display: none;
+}
+.top .androidLink {
+  flex-shrink: 0;
+  font-size: 14px;
+  padding-inline: 12px;
+}
+.download {
+  max-width: 1080px;
+  margin: auto;
+  display: grid;
+  gap: 26px;
+}
+.download .backToWeb {
+  font-weight: 620;
+  color: var(--color-brand);
+  width: fit-content;
+}
+.downloadHero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 46px;
+  padding: clamp(22px, 4vw, 54px);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 98% 100%, #bde6dd, transparent 54%),
+    linear-gradient(115deg, #e1eeff, #f4fbff);
+}
+.downloadHero h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.15;
+}
+.downloadHero h1:lang(ta) {
+  line-height: 1.5;
+}
+.downloadHero p {
+  font-size: 18px;
+  max-width: 58ch;
+}
+.downloadHero .apk {
+  font-size: 17px;
+  padding: 14px 24px;
+  margin-top: 6px;
+}
+.downloadHero small {
+  text-align: center;
+}
+.scan {
+  background: white;
+  box-shadow: 0 10px 32px #11426b12;
+  padding: 12px 20px 20px;
+  border-radius: 20px;
+  display: grid;
+  justify-items: center;
+  max-width: 230px;
+  text-align: center;
+}
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 6px 0;
+}
+.benefits section {
+  display: flex;
+  gap: 12px;
+}
+.benefits h2 {
+  font-size: 18px;
+  margin: 4px 0 8px;
+}
+.benefits p {
+  color: var(--color-muted);
+}
+.benefits .symbol {
+  background: var(--color-mint);
+  color: var(--color-teal);
+  width: 44px;
+  height: 44px;
+}
+.install {
+  padding: clamp(18px, 3vw, 34px);
+}
+.install ol {
+  counter-reset: item;
+  display: grid;
+  gap: 14px;
+}
+.install li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.install li:before {
+  counter-increment: item;
+  content: counter(item);
+  background: var(--color-sky);
+  color: var(--color-hover);
+  font-weight: 700;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+}
+.install summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.install code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin-top: 8px;
+}
+@media (max-width: 1270px) {
+  .top:has(.androidLink) {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-block: 10px;
+  }
+  .top:has(.androidLink) nav {
+    order: 3;
+    width: 100%;
+  }
+  .top:has(.androidLink) .account {
+    margin-left: auto;
+    gap: 8px;
+  }
+}
+@media (max-width: 1050px) {
+  .top .androidLink {
+    display: none;
+  }
+  .mobileLinks {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 12px 10px;
+    flex-wrap: wrap;
+  }
+  .mobileLinks .btn {
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 7px 11px;
+    margin: 0;
+    min-height: 38px;
+  }
+  .benefits {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 820px) {
+  .mobileLinks .btn {
+    display: flex;
+    flex: 1;
+    font-size: 13px;
+    padding: 6px 4px;
+  }
+  .mobileLinks .mobileJoin svg {
+    display: none;
+  }
+  .downloadHero {
+    grid-template-columns: 1fr;
+  }
+  .scan {
+    display: none;
+  }
+  .download {
+    gap: 20px;
+  }
+  .downloadHero p {
+    font-size: 16px;
+  }
+  .downloadHero .apk {
+    padding-inline: 13px;
+  }
+}

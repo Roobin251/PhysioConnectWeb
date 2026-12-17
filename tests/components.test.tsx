@@ -9,6 +9,15 @@ import { reduceBooking } from "../src/features/Booking";
 import { preview } from "../src/features/Hours";
 import { choose, defaults, eligible, groups } from "../src/lib/rules";
 import { cities, day } from "../src/lib/core";
+import { mapUrl } from "../src/components/ui";
+it("rejects malformed map points and excludes extra details from directions", () => {
+  expect(mapUrl({ lat: NaN, lng: 1 }, true)).toBeNull();
+  expect(mapUrl({ lat: 1, lng: 181 }, false)).toBeNull();
+  const point = { lat: 0, lng: -70, phone: "Private", fullName: "Private" };
+  expect(mapUrl(point, true)).toBe(
+    "https://www.google.com/maps/dir/?api=1&destination=0%2C-70",
+  );
+});
 import type { Match, Service, Visit, Practice } from "../src/lib/model";
 const now = Date.parse("2026-10-08T09:00:00+05:30");
 const services: Service[] = (["Clinic", "Home", "Online"] as const).map(

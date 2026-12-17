@@ -513,8 +513,14 @@ export function Help({ close }: { close: () => void }) {
       </p>
       <p>
         {t(
-          "Location is optional. Search coordinates go to PhysioConnect. OpenStreetMap receives the map area you view. Only include a home address when booking a home visit.",
-          "இருப்பிடம் விருப்பமானது. தேடும் இடம் PhysioConnect உடனும் வரைபடப் பகுதி OpenStreetMap உடனும் பகிரப்படும். வீட்டு வருகைக்கு மட்டும் முகவரியை வழங்கவும்.",
+          "Location is optional. PhysioConnect receives your search coordinates. OpenStreetMap receives the map area you view. Opening a pin or directions in Google Maps shares the destination coordinates with Google.",
+          "இருப்பிடம் விருப்பமானது. தேடும் இடம் PhysioConnect உடனும் வரைபடப் பகுதி OpenStreetMap உடனும் பகிரப்படும். Google Maps இல் இடம் அல்லது வழியைத் திறக்கும்போது சேருமிடத்தின் இருப்பிடம் Google உடன் பகிரப்படும்.",
+        )}
+      </p>
+      <p>
+        {t(
+          "For home visits, your practitioner can see your address and pin from confirmation until the visit ends or is cancelled. They can open that pin in Google Maps for directions.",
+          "வீட்டு வருகை உறுதியானதிலிருந்து சந்திப்பு முடியும் அல்லது ரத்தாகும் வரை உங்கள் முகவரியையும் இருப்பிடத்தையும் நிபுணர் பார்க்கலாம். வழியை அறிய அவர் Google Maps இல் அந்த இடத்தைத் திறக்கலாம்.",
         )}
       </p>
       {session?.me.role &&

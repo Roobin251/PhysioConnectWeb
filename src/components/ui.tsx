@@ -14,6 +14,7 @@ import {
   CalendarDays,
   RefreshCw,
   MapPin,
+  Navigation,
 } from "lucide-react";
 import { useApp } from "../app/context";
 import { problem } from "../lib/api";
@@ -194,23 +195,57 @@ export function Steps({ steps, active }: { steps: string[]; active: number }) {
     </ol>
   );
 }
+export function mapUrl(point: Point, directions: boolean) {
+  if (
+    !Number.isFinite(point.lat) ||
+    Math.abs(point.lat) > 90 ||
+    !Number.isFinite(point.lng) ||
+    Math.abs(point.lng) > 180
+  )
+    return null;
+  const query = new URLSearchParams({ api: "1" });
+  query.set(directions ? "destination" : "query", point.lat + "," + point.lng);
+  return (
+    "https://www.google.com/maps/" +
+    (directions ? "dir" : "search") +
+    "/?" +
+    query
+  );
+}
 export function Directions({ point }: { point: Point }) {
   const { t } = useApp();
+  const pin = mapUrl(point, false),
+    route = mapUrl(point, true);
+  if (!pin || !route)
+    return (
+      <small>
+        {t(
+          "Ask the practice for its clinic pin.",
+          "மையத்தின் இடத்தைக் கேட்டறியுங்கள்.",
+        )}
+      </small>
+    );
   return (
-    <a
-      className="btn outline"
-      target="_blank"
-      rel="noreferrer"
-      href={
-        "https://www.openstreetmap.org/?mlat=" +
-        point.lat +
-        "&mlon=" +
-        point.lng
-      }
-    >
-      <MapPin />
-      {t("Clinic map", "மைய வரைபடம்")}
-    </a>
+    <div className="row">
+      <a
+        className="btn outline"
+        target="_blank"
+        rel="noopener noreferrer"
+        href={pin}
+      >
+        <MapPin />
+        {t("Open in Google Maps", "Google Maps இல் காண்க")}
+      </a>
+      <a
+        className="btn soft"
+        target="_blank"
+        rel="noopener noreferrer"
+        href={route}
+      >
+        <Navigation />
+        {t("Get directions", "வழியைப் பார்க்கவும்")}
+      </a>
+    </div>
   );
 }
 export function Avatar({ name }: { name: string }) {

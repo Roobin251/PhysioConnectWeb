@@ -1,6 +1,9 @@
 {
   "name": "physioconnect",
   "main": "src/worker.js",
+  "build": {
+    "command": "npm run build"
+  },
   "compatibility_date": "2025-11-20",
   "workers_dev": true,
   "preview_urls": false,

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Timer,
   CalendarCheck,
+  Navigation,
 } from "lucide-react";
 import { useApp } from "../app/context";
 import { api, useRead, useTask } from "../lib/api";
@@ -21,6 +22,7 @@ import {
   Loading,
   ErrorText,
   Directions,
+  mapUrl,
   Avatar,
 } from "../components/ui";
 type Tab = keyof ReturnType<typeof groups>;
@@ -109,9 +111,36 @@ function VisitCard({ v }: { v: Visit }) {
   const { session, t, date, mode, go, refresh, now, notice, book } = useApp();
   const doctor = session?.me.role === "therapist",
     name = doctor ? v.patientName : v.therapistName;
-  const [action, set] = useState<Status | "review" | "report" | "where">(),
+  const [action, set] = useState<
+      Status | "review" | "report" | "where" | "navigate"
+    >(),
     task = useTask();
   const avail = choices(v, session!.me.role, now);
+  const canNavigate =
+    doctor &&
+    v.status === "CONFIRMED" &&
+    v.service.mode === "Home" &&
+    v.end > now &&
+    v.lat != null &&
+    v.lng != null &&
+    !!mapUrl({ lat: v.lat, lng: v.lng }, true);
+  const current = useRead(
+    "appointments",
+    {},
+    action === "navigate" && !!canNavigate,
+    15000,
+  );
+  const confirmed = current.data?.appointments.find(
+    (a) =>
+      a.id === v.id &&
+      a.status === "CONFIRMED" &&
+      a.service.mode === "Home" &&
+      a.end > Math.max(now, current.data?.now || 0),
+  );
+  const destination =
+    confirmed?.lat != null && confirmed.lng != null
+      ? mapUrl({ lat: confirmed.lat, lng: confirmed.lng }, true)
+      : null;
   const details = useRead(
     "slots",
     { therapistId: v.therapistId, serviceId: v.service.id },
@@ -153,7 +182,16 @@ function VisitCard({ v }: { v: Visit }) {
       </p>
       {v.accessNeeds && <p>{v.accessNeeds}</p>}
       {v.contactPhone && <p>{v.contactPhone}</p>}
-      {v.address && (
+      {doctor &&
+        v.status === "REQUESTED" &&
+        v.service.mode === "Home" &&
+        v.travelKm != null && (
+          <p>
+            {t("Approximate travel distance", "தோராயமான பயண தூரம்")} ·{" "}
+            {v.travelKm} km
+          </p>
+        )}
+      {v.address && (!doctor || canNavigate) && (
         <p>
           {v.address}{" "}
           {doctor && session.profile && v.lat != null && v.lng != null
@@ -231,6 +269,12 @@ function VisitCard({ v }: { v: Visit }) {
             {text("review")}
           </Button>
         )}
+        {canNavigate && (
+          <Button tone="soft" onClick={() => show("navigate")}>
+            <Navigation />
+            {t("Navigate to patient", "நோயாளியின் வீட்டிற்கு வழி")}
+          </Button>
+        )}
         {v.chatId && (
           <Button tone="quiet" onClick={() => go("messages/" + v.chatId)}>
             <MessageCircle />
@@ -248,21 +292,67 @@ function VisitCard({ v }: { v: Visit }) {
       </div>
       {action && (
         <Modal
-          title={text(action)}
+          title={
+            action === "navigate"
+              ? t("Navigate to patient", "நோயாளியின் வீட்டிற்கு வழி")
+              : text(action)
+          }
           close={() => show(undefined)}
           locked={task.busy}
         >
           <h3>{name}</h3>
           {summary}
-          {action === "where" ? (
+          {action === "navigate" ? (
+            current.error ? (
+              <ErrorText error={current.error} retry={current.refresh} />
+            ) : !current.data && current.loading ? (
+              <Loading />
+            ) : destination ? (
+              <>
+                <p>
+                  {t(
+                    "Opening Google Maps shares the visit pin with Google. The link excludes names, phone numbers and the written address.",
+                    "Google Maps உடன் இருப்பிடக் குறி மட்டும் பகிரப்படும். பெயர், எண், முகவரி இணைப்பில் சேர்க்கப்படாது.",
+                  )}
+                </p>
+                <a
+                  href={destination}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn primary"
+                >
+                  <Navigation />
+                  {t("Get directions", "வழியைப் பார்க்கவும்")}
+                </a>
+              </>
+            ) : (
+              <p role="status">
+                {t(
+                  "Directions are unavailable. Check that this visit is still confirmed.",
+                  "வழி கிடைக்கவில்லை. சந்திப்பு உறுதியாக உள்ளதா என்று பார்க்கவும்.",
+                )}
+              </p>
+            )
+          ) : action === "where" ? (
             <>
               {details.loading && <Loading />}
               <ErrorText error={details.error} retry={details.refresh} />
-              {details.data && (
+              {details.data?.profile.services.some(
+                (s) => s.mode === "Clinic",
+              ) ? (
                 <>
                   <p>{details.data.profile.clinicAddress}</p>
                   <Directions point={details.data.profile} />
                 </>
+              ) : (
+                details.data && (
+                  <p>
+                    {t(
+                      "Message the practice for directions.",
+                      "வழிக்கு மையத்திற்கு செய்தி அனுப்பவும்.",
+                    )}
+                  </p>
+                )
               )}
             </>
           ) : (

@@ -90,6 +90,7 @@ export type Visit = {
   service: Service;
   accessNeeds?: string;
   contactPhone?: string;
+  travelKm?: number;
   reviewed?: boolean;
   address?: string;
   lat?: number;
