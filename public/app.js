@@ -112,12 +112,51 @@ function auth(kind='login'){
  ${submit(label)}</form>
  <div class="bar">${kind==='login'?action('register',t('Create account','புதிய கணக்கு'),'text')+action('recover',t('Forgot password?','கடவுச்சொல் மறந்ததா?'),'text'):action('login',t('Back to sign in','உள்நுழைய'),'text')}</div>`);
  bindForm('#auth',async values=>{
-   const reply=await api(kind,values);
+   await authenticateForm(kind,values);
+ });
+}
+async function authenticateForm(kind,values,challengeId='',otp=''){
+ const reply=await api(kind,{...values,otpCapable:true,challengeId,otp});
+ if(reply.otpRequired){emailCheck(kind,values,reply);return}
+
    session=await api('me');
    if(reply.recovery){
-    show(t('Save your recovery code','மீட்புக் குறியீட்டைச் சேமிக்கவும்'),`<p>This private code is needed to reset your password. Save it in a password manager. No email will be sent.</p><code class="secret">${e(reply.recovery)}</code>${action('savedCode',t('I’ve saved the code','சேமித்துவிட்டேன்'),'btn full')}`);
+    show(t('Save your recovery code','மீட்புக் குறியீட்டைச் சேமிக்கவும்'),`<p>This private code is needed to reset your password. Save it in a password manager. This recovery code is separate from email verification.</p><code class="secret">${e(reply.recovery)}</code>${action('savedCode',t('I’ve saved the code','சேமித்துவிட்டேன்'),'btn full')}`);
     dialog.dataset.locked='1';$('.round',dialog).hidden=true;
    }else finishLogin();
+}
+function emailCheck(kind,values,challenge){
+ const resendAfter=Date.now()+60000;
+ show(t('Check your email','மின்னஞ்சலைப் பாருங்கள்'),`<form id="emailCheck" class="stack">
+ <p>${t('We sent a six-digit code to','ஆறு இலக்க குறியீடு அனுப்பப்பட்டது')} <b>${e(values.email)}</b>.</p>
+ ${input(t('Verification code','சரிபார்ப்புக் குறியீடு'),'otp','','required pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus placeholder="000000"')}
+ <small>${t('The code expires in five minutes. Use the latest email.','குறியீடு ஐந்து நிமிடங்களில் காலாவதியாகும்.')}</small>
+ ${submit(t('Verify email','மின்னஞ்சலைச் சரிபார்'))}
+ <div class="bar"><button type="button" class="text" id="mailAgain" disabled></button><button type="button" class="text" id="editEmail">${t('Start over','மீண்டும் தொடங்கு')}</button></div>
+ </form>`);
+ const form=$('#emailCheck'),resend=$('#mailAgain'),restart=$('#editEmail');
+ function countdown(){
+   if(!form.isConnected)return;
+   const n=Math.ceil((resendAfter-Date.now())/1000);
+   resend.disabled=n>0||!!form.dataset.busy;
+   resend.textContent=t('Resend code','மீண்டும் அனுப்பு')+(n>0?' ('+n+'s)':'');
+   if(n>0)setTimeout(countdown,1000);
+ }
+ countdown();
+ restart.onclick=()=>{if(!form.dataset.busy)auth(kind)};
+ resend.onclick=async()=>{
+   if(form.dataset.busy||Date.now()<resendAfter)return;
+   form.dataset.busy="1";resend.disabled=true;
+   try{
+    await authenticateForm(kind,values);
+   }catch(err){
+    if(form.isConnected){$('.error',form)?.remove();form.insertAdjacentHTML('beforeend',errMsg(err))}
+   }finally{delete form.dataset.busy;resend.disabled=false}
+ };
+ bindForm('#emailCheck',async d=>{
+   resend.disabled=true;restart.disabled=true;
+   try{await authenticateForm(kind,values,challenge.challengeId,d.otp.trim())}
+   finally{restart.disabled=false;resend.disabled=Date.now()<resendAfter}
  });
 }
 function finishLogin(){

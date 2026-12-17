@@ -1,5 +1,5 @@
 // Web gateway. No direct database access or privileged service credential.
-const SERVICE = "https://physioconnect-next.nova-chat-relay.workers.dev";
+const SERVICE = "https://physioconnect-next.roobinapps.workers.dev";
 const SESSION = "__Host-physio";
 const OPEN = new Set(["register","login","recover"]);
 const ALLOWED = new Set([...OPEN, "me","role","patient","profile","schedule","nearby","slots","request",
@@ -37,6 +37,10 @@ async function gateway(req,env){
     const next=result.token;
     delete result.token;
     if(!res.ok)return reply({error:result.error||"Please try again."},res.status,res.status===401||action==="logout"?"expired":"");
+    if(OPEN.has(action)&&result.otpRequired===true){
+      if(!/^[a-f0-9-]{36}$/.test(result.challengeId||""))return reply({error:"Could not start verification."},502);
+      return reply({otpRequired:true,challengeId:result.challengeId,expiresIn:300,resendAfter:60});
+    }
     if(OPEN.has(action)){
       if(typeof next!=="string" || !/^[A-Za-z0-9._~+\/=-]{32,2048}$/.test(next))return reply({error:"Could not start session."},502);
       return reply(result,200,next);

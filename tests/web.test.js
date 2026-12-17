@@ -75,7 +75,7 @@ test("gateway strips unrelated headers and forwards only the valid app session",
  const resp=await call({action:"appointments"},stub(r=>{
   assert.equal(r.headers.get("x-physio-session"),key);
   assert.equal(r.headers.get("X-Review-Key"),null);assert.equal(r.headers.get("Authorization"),null);
-  assert.equal(r.url,"https://physioconnect-next.nova-chat-relay.workers.dev/v1");
+  assert.equal(r.url,"https://physioconnect-next.roobinapps.workers.dev/v1");
   return Response.json({appointments:[]});
  }),{Cookie:"__Host-physio="+key,"X-Review-Key":"invalid",Authorization:"untrusted"});
  assert.equal(resp.status,200);assert.ok(resp.headers.get("Cache-Control").includes("no-store"));
@@ -89,4 +89,21 @@ test("expired session and logout clear the browser cookie",async()=>{
 test("upstream outage returns a recoverable failure and no private body",async()=>{
  const resp=await call({action:"login"},stub(()=>{throw Error("secret")}));
  assert.equal(resp.status,503);assert.ok(!(await resp.json()).error.includes("secret"));
+});
+
+test("email verification challenge is not a session and leaks no credentials",async()=>{
+ const challengeId="0e38df82-bff6-44e0-8349-e81f3d45da05";
+ const pending=await call({action:"register",otpCapable:true},stub(()=>Response.json({otpRequired:true,challengeId,token:key,otp:"000000",recovery:"hidden"})));
+ assert.equal(pending.status,200);assert.equal(pending.headers.get("set-cookie"),null);
+ assert.deepEqual(await pending.json(),{otpRequired:true,challengeId,expiresIn:300,resendAfter:60});
+ const result=await call({action:"register",challengeId,otp:"234567"},stub(async r=>{
+   const body=await r.json();assert.equal(body.otp,"234567");assert.equal(body.challengeId,challengeId);
+   return Response.json({token:key});
+ }));
+ assert.ok(result.headers.get("set-cookie").includes("HttpOnly"));
+ assert.equal((await result.json()).token,undefined);
+});
+test("review portal uses the renamed account",async()=>{
+ const r=await worker.fetch(new Request("https://physioconnect.roobinapps.workers.dev/admin"),{});
+ assert.equal(r.headers.get("location"),"https://physioconnect-next.roobinapps.workers.dev/admin");
 });
