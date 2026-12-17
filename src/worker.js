@@ -46,11 +46,13 @@ async function gateway(req,env){
     const result=await res.json();
     const next=result.token;
     delete result.token;
+    delete result.recovery;
     if(!res.ok)return reply({error:result.error||"Please try again."},res.status,res.status===401||action==="logout"?"expired":"");
     if(OPEN.has(action)&&result.otpRequired===true){
       if(!/^[a-f0-9-]{36}$/.test(result.challengeId||""))return reply({error:"Could not start verification."},502);
       return reply({otpRequired:true,challengeId:result.challengeId,expiresIn:300,resendAfter:60});
     }
+    if(action==="recover"&&result.passwordReset===true)return reply({passwordReset:true},200,"expired");
     if(OPEN.has(action)){
       if(typeof next!=="string" || !/^[A-Za-z0-9._~+\/=-]{32,2048}$/.test(next))return reply({error:"Could not start session."},502);
       return reply(result,200,next);

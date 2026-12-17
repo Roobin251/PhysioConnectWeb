@@ -44,12 +44,22 @@ export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,o
   });
  }
  el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>b.dataset.z==='reset'?move({...reset},zoom):move(pos,z+Number(b.dataset.z),false));
+ if(pick){
+   let wheel=0;
+   surface.addEventListener('wheel',ev=>{
+     if(ev.ctrlKey)return;
+     ev.preventDefault();
+     wheel+=ev.deltaY*(ev.deltaMode?32:1);
+     if(Math.abs(wheel)>=50){move(pos,z-Math.sign(wheel),false);wheel=0}
+   },{passive:false});
+ }
  surface.onpointerdown=ev=>{
    if(ev.target.closest('button')||ev.button!==0||drag)return;
+   if(pick)ev.preventDefault();
    drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId};surface.setPointerCapture(ev.pointerId);
  };
  surface.onpointermove=ev=>{if(drag?.id===ev.pointerId)plane.style.transform='translate('+(ev.clientX-drag.x)+'px,'+(ev.clientY-drag.y)+'px)'};
- surface.onpointercancel=()=>{drag=null;plane.style.transform=''};
+ surface.onlostpointercapture=surface.onpointercancel=()=>{drag=null;plane.style.transform=''};
  surface.onpointerup=ev=>{
    if(drag?.id!==ev.pointerId)return;
    const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y,c=project(pos,z);drag=null;plane.style.transform='';

@@ -48,3 +48,7 @@ footer{border-top:1px solid var(--line);font-size:.86rem;color:var(--muted)}foot
 #stepControls .btn{flex:1}
 .profileSpace .card.stack{padding:clamp(18px,3vw,32px)}
 .profileSpace .stack [data-part]{margin:0;min-width:0}
+
+.map.picker,.map.picker .canvas{touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.map .cross{pointer-events:none}
+.map.picker .canvas:active{cursor:grabbing}

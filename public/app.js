@@ -82,7 +82,7 @@ function bindForm(selector,callback,parent=document){
 function nav(){
  document.documentElement.lang=t('en-IN','ta-IN');
  const links=practitioner()?['today','visits','hours','messages','profile']:['explore','visits','messages','profile'];
- head.innerHTML=`<div class="shell top"><a class="brand" href="#${practitioner()?'today':'explore'}"><img src="/logo.svg" alt="" width="39" height="39">Physio<span>Connect</span></a><nav>${links.map(k=>`<a href="#${k}" ${route.split('/')[0]===k?'aria-current="page"':''}>${icon(k==='hours'?'visits':k)}${pageTitle(k)}</a>`).join('')}</nav><aside>${action('lang',icon('globe')+t('தமிழ்','English'),'plain')}${session?`<a class="round" href="#bell" aria-label="Notifications">${icon('bell')}<span id="badge"></span></a>${action('logout',icon('exit'),'plain','aria-label="Sign out" title="Sign out"')}`:action('login',t('Sign in','உள்நுழைய')+icon('arrow',16))}</aside></div>`;
+ head.innerHTML=`<div class="shell top"><a class="brand" href="#${practitioner()?'today':'explore'}"><img src="/logo.svg" alt="" width="39" height="39">Physio<span>Connect</span></a><nav>${links.map(k=>`<a href="#${k}" ${route.split('/')[0]===k?'aria-current="page"':''}>${icon(k==='hours'?'visits':k)}${pageTitle(k)}</a>`).join('')}</nav><aside>${action('lang',icon('globe')+t('தமிழ்','English'),'plain')}${session?`<a class="round" href="#bell" aria-label="Notifications">${icon('bell')}<span id="badge"></span></a>`:action('login',t('Sign in','உள்நுழைய')+icon('arrow',16))}</aside></div>`;
  foot.innerHTML=`<div class="shell"><span>PhysioConnect · ${t('Salem, Tamil Nadu','சேலம், தமிழ்நாடு')}</span><div>${action('help',t('Help & privacy','உதவி'),'text')}<a href="/admin" target="_blank" rel="noopener">Practitioner review ${icon('arrow',15)}</a></div></div>`;
  if(route==='setup')head.querySelector('nav')?.setAttribute('hidden','');
  if(session&&session.me.role&&route!=="bell"&&route!=="setup")refreshBadge();
@@ -104,35 +104,41 @@ function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
 function auth(kind='login'){
  const register=kind==='register',recover=kind==='recover';
  const label=register?t('Create account','கணக்கை உருவாக்கு'):recover?t('Reset password','கடவுச்சொல்லை மாற்று'):t('Sign in','உள்நுழைய');
- show(label,`<p>${register?t('Choose patient or practitioner after registration.','பதிவுக்குப் பிறகு பயனர் வகையைத் தேர்வு செய்யவும்.'):recover?'Use the recovery code saved at registration.':t('Use your PhysioConnect account from Android or the web.','உங்கள் PhysioConnect கணக்கைப் பயன்படுத்தவும்.')}</p>
+ show(label,`<p>${register?t('Choose patient or practitioner after registration.','பதிவுக்குப் பிறகு பயனர் வகையைத் தேர்வு செய்யவும்.'):recover?t('Enter your account email to get a six-digit password reset code.','கடவுச்சொல்லை மாற்ற உங்கள் மின்னஞ்சலை உள்ளிடவும்.'):t('Use your PhysioConnect account from Android or the web.','உங்கள் PhysioConnect கணக்கைப் பயன்படுத்தவும்.')}</p>
  <form id="auth" class="stack">${register?input(t('Full name','முழுப் பெயர்'),'fullName','','required maxlength="120" autocomplete="name"'):''}
  ${input(t('Email','மின்னஞ்சல்'),'email','','required maxlength="254" autocomplete="email"','email')}
- ${recover?input('Recovery code','code','','required maxlength="64" autocomplete="off"'):''}
- ${input(kind==='login'?t('Password','கடவுச்சொல்'):t('New password · 10+ characters','புதிய கடவுச்சொல் · 10+ எழுத்துகள்'),'password','',`required minlength="10" maxlength="128" autocomplete="${kind==='login'?'current':'new'}-password"`,'password')}
+ ${recover?'':input(kind==='login'?t('Password','கடவுச்சொல்'):t('New password · 10+ characters','புதிய கடவுச்சொல் · 10+ எழுத்துகள்'),'password','',`required minlength="10" maxlength="128" autocomplete="${kind==='login'?'current':'new'}-password"`,'password')}
  ${register?`<details><summary>Have a pilot invitation?</summary>${input('Invitation code','invite','','autocomplete="off"')}</details>`:''}
- ${submit(label)}</form>
+ ${submit(recover?t('Send reset code','குறியீட்டை அனுப்பு'):label)}</form>
  <div class="bar">${kind==='login'?action('register',t('Create account','புதிய கணக்கு'),'text')+action('recover',t('Forgot password?','கடவுச்சொல் மறந்ததா?'),'text'):action('login',t('Back to sign in','உள்நுழைய'),'text')}</div>`);
  bindForm('#auth',async values=>{
    await authenticateForm(kind,values);
  });
 }
 async function authenticateForm(kind,values,challengeId='',otp=''){
- const reply=await api(kind,{...values,otpCapable:true,challengeId,otp});
+ const reply=await api(kind,{...values,otpCapable:true,resetByEmail:kind==='recover',challengeId,otp});
  if(reply.otpRequired){emailCheck(kind,values,reply);return}
 
-   session=await api('me');
-   if(reply.recovery){
-    show(t('Save your recovery code','மீட்புக் குறியீட்டைச் சேமிக்கவும்'),`<p>This private code is needed to reset your password. Save it in a password manager. This recovery code is separate from email verification.</p><code class="secret">${e(reply.recovery)}</code>${action('savedCode',t('I’ve saved the code','சேமித்துவிட்டேன்'),'btn full')}`);
-    dialog.dataset.locked='1';$('.round',dialog).hidden=true;
-   }else finishLogin();
+ if(kind==='recover'){
+   if(!reply.passwordReset)throw Error('Please request a new password reset code.');
+   session=null;
+   auth('login');
+   $('#auth [name="email"]').value=values.email;
+   $('#auth').insertAdjacentHTML('afterbegin','<p role="status">'+t('Password updated. Sign in with your new password.','கடவுச்சொல் மாற்றப்பட்டது. மீண்டும் உள்நுழையவும்.')+'</p>');
+   return;
+ }
+ session=await api('me');
+ finishLogin();
 }
 function emailCheck(kind,values,challenge){
+ const reset=kind==='recover';
  const resendAfter=Date.now()+60000;
  show(t('Check your email','மின்னஞ்சலைப் பாருங்கள்'),`<form id="emailCheck" class="stack">
- <p>${t('We sent a six-digit code to','ஆறு இலக்க குறியீடு அனுப்பப்பட்டது')} <b>${e(values.email)}</b>.</p>
+ <p>${reset?t('If this email is registered, we’ll send a reset code to','பதிவு செய்யப்பட்டிருந்தால் குறியீடு அனுப்பப்படும்'):t('We sent a six-digit code to','ஆறு இலக்க குறியீடு அனுப்பப்பட்டது')} <b>${e(values.email)}</b>.</p>
  ${input(t('Verification code','சரிபார்ப்புக் குறியீடு'),'otp','','required pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus placeholder="000000"')}
  <small>${t('The code expires in five minutes. Use the latest email.','குறியீடு ஐந்து நிமிடங்களில் காலாவதியாகும்.')}</small>
- ${submit(t('Verify email','மின்னஞ்சலைச் சரிபார்'))}
+ ${reset?input(t('New password · 10+ characters','புதிய கடவுச்சொல்'),'password','','required minlength="10" maxlength="128" autocomplete="new-password"','password')+input(t('Confirm new password','மீண்டும் உள்ளிடவும்'),'confirmation','','required minlength="10" maxlength="128" autocomplete="new-password"','password'):''}
+ ${submit(reset?t('Reset password','கடவுச்சொல்லை மாற்று'):t('Verify email','மின்னஞ்சலைச் சரிபார்'))}
  <div class="bar"><button type="button" class="text" id="mailAgain" disabled></button><button type="button" class="text" id="editEmail">${t('Start over','மீண்டும் தொடங்கு')}</button></div>
  </form>`);
  const form=$('#emailCheck'),resend=$('#mailAgain'),restart=$('#editEmail');
@@ -156,7 +162,10 @@ function emailCheck(kind,values,challenge){
  };
  bindForm('#emailCheck',async d=>{
    resend.disabled=true;restart.disabled=true;
-   try{await authenticateForm(kind,values,challenge.challengeId,d.otp.trim())}
+   try{
+     if(reset&&d.password!==d.confirmation)throw Error(t('The passwords do not match.','கடவுச்சொற்கள் பொருந்தவில்லை.'));
+     await authenticateForm(kind,reset?{email:values.email,password:d.password}:values,challenge.challengeId,d.otp.trim());
+   }
    finally{restart.disabled=false;resend.disabled=Date.now()<resendAfter}
  });
 }
@@ -164,7 +173,7 @@ function needsSetup(){
  if(!session?.me.role)return false;
  if(practitioner())return !session.profile;
  const u=session.me;
- return u.role==='patient'&&(!u.fullName?.trim()||(!u.detailsConfirmed&&!u.phone&&!u.address));
+ return u.role==='patient'&&(!u.fullName?.trim()||!u.detailsConfirmed);
 }
 function finishLogin(){
  delete dialog.dataset.locked;close();
@@ -191,6 +200,7 @@ function profileCard(p){
  <div class="bar line"><small>${p.next?t('Next','அடுத்து')+' · '+e(stamp(p.next.start)):t('Check availability','நேரம் பார்க்க')}</small>${action('book',t('View times','நேரங்கள்')+icon('arrow',15),'btn compact',`data-id="${e(p.id)}"`)}</div></article>`;
 }
 function switchCity(value){
+ stopLocation();
  city=cityName(value);writePref('city',city);center={...cities[city]};customPoint=false;focusId='';render();
 }
 function focusPractice(id,fromMap=false){
@@ -203,11 +213,45 @@ function focusPractice(id,fromMap=false){
 function mapHere(){
  const box=$('#map');if(!box)return;
  currentMap?.destroy();newCenter=null;$('#areaSearch').hidden=true;$('#pinInfo').innerHTML='';
- currentMap=mountMap(box,{center,points:providers,reset:center,selected:focusId,translate:t,onSelect:id=>focusPractice(id,true),onMove:p=>{newCenter=p;$('#areaSearch').hidden=city!=='Salem'||km(p,center)<0.05;$('#pinInfo').innerHTML=''}});
+ currentMap=mountMap(box,{center,zoom:customPoint?15:12,points:providers,reset:center,selected:focusId,translate:t,onSelect:id=>focusPractice(id,true),onMove:p=>{stopLocation();newCenter=p;$('#areaSearch').hidden=city!=='Salem'||km(p,center)<0.05;$('#pinInfo').innerHTML=''}});
 }
-function geolocate(fn){
+let stopLocation=()=>{};
+function geolocate(button,limit,fn){
+ stopLocation();
  if(!navigator.geolocation){toast('Select a point manually on the map.');return}
- navigator.geolocation.getCurrentPosition(pos=>fn({lat:pos.coords.latitude,lng:pos.coords.longitude}),()=>toast(t('Location unavailable. Choose a point on the map.','இருப்பிடத்தை வரைபடத்தில் தேர்வு செய்யவும்.')),{timeout:10000,maximumAge:60000});
+ const label=button.innerHTML;
+ button.disabled=true;button.textContent=t('Finding location…','இருப்பிடத்தைத் தேடுகிறோம்…');
+ let best=null,id=null,finished=false;
+ const deadline=setTimeout(()=>finish(),20000);
+ function cancel(){
+   finished=true;clearTimeout(deadline);
+   if(id!=null)navigator.geolocation.clearWatch(id);
+   button.disabled=false;button.innerHTML=label;
+   stopLocation=()=>{};
+ }
+ function finish(error){
+   if(finished)return;
+   cancel();
+   if(!button.isConnected)return;
+   if(error?.code===1){toast(t('Allow location access in site settings or place the pin manually.','இருப்பிட அனுமதி தேவை.'));return}
+   if(!best||best.accuracy>limit){
+     toast(t('Couldn’t get a precise location. Turn on precise location or move the pin manually.','இருப்பிடத்தை வரைபடத்தில் தேர்வு செய்யவும்.'));return;
+   }
+   const p={lat:best.latitude,lng:best.longitude};
+   if(!salemArea(p)){
+     toast(t('This reading is outside the Salem pilot. Your pin has not moved.','இந்த இடம் சேலத்திற்கு வெளியே உள்ளது.'));return;
+   }
+   fn(p);
+   toast(t('Check your pin. Estimated accuracy','இருப்பிடத் துல்லியம்')+' ±'+Math.ceil(best.accuracy)+' m');
+ }
+ try{
+   id=navigator.geolocation.watchPosition(({coords,timestamp})=>{
+     if(finished||Date.now()-timestamp>30000||!Number.isFinite(coords.accuracy)||coords.accuracy<=0||
+        !inRange({lat:coords.latitude,lng:coords.longitude}))return;
+     if(!best||coords.accuracy<best.accuracy)best=coords;
+     if(best.accuracy<=40&&salemArea({lat:best.latitude,lng:best.longitude}))finish();
+   },err=>{if(err.code===1||err.code===3)finish(err)},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ }catch{finish()}
 }
 function exploration(){
  const salem=city==='Salem';
@@ -300,7 +344,7 @@ async function book(id,serviceId='',date='',replaces=''){
  const requestId=crypto.randomUUID();
  bindForm('#bookForm',async d=>{
   const payload=requestData(p,service,Number(d.start),minutes,requestId,replaces,innerMap?.position,d.address);
-  await api('request',payload);close();visitFilter='upcoming';go('visits');toast(t('Request sent. Waiting for confirmation.','கோரிக்கை அனுப்பப்பட்டது.'));
+  await api('request',payload);close();visitFilter='pending';go('visits');toast(t('Request sent. Waiting for confirmation.','கோரிக்கை அனுப்பப்பட்டது.'));
  });
  }catch(err){if(pane.isConnected)pane.innerHTML=errMsg(err)+action('close','Close','outline')}
 }
@@ -416,17 +460,18 @@ function profile(setup=false){
  ${area('About your practice and languages spoken','bio',p.bio,'required maxlength="1500"')}
  <label>${p.hasProof?'Replace document only if needed':'Private credential document'} · PDF, JPEG or PNG up to 650 KB<input type="file" accept="application/pdf,image/jpeg,image/png" name="proof" ${p.hasProof?'':'required'}></label>
  </div><div class="stack" data-part="1"><h2>Clinic location</h2>${input('Clinic name','clinicName',p.clinicName,'required maxlength="120"')}${area('Public address','clinicAddress',p.clinicAddress,'required maxlength="500"')}
- <div class="bar"><small>Tap or move the map to position your public clinic pin.</small>${action('clinicGPS','Use GPS','text')}</div>
+ <div class="bar"><small>Drag the map under the pin or tap your clinic. Scroll outside the map to move the page.</small>${action('clinicGPS','Use GPS','text')}</div>
  <div id="practiceMap" class="map picker"></div><output id="coords"></output>
  <label class="tick"><input type="checkbox" required> I confirm the location and consent to listing my public practice details.</label>
  ${input('Home visit radius in km · 0 if unavailable','radius',p.radius??0,'required min="0" max="100"','number')}
  </div><div class="stack" data-part="2"><div class="bar"><h2>Services</h2>${action('addService','+ Add service','outline')}</div><small>Add one service per visit mode. Removing a service stops new requests for it.</small>
  <div id="services"></div></div>`:`${input(t('Phone (optional)','தொலைபேசி (விரும்பினால்)'),'phone',u.phone,'autocomplete="tel" maxlength="30"','tel')}${area(t('Home address (optional)','வீட்டு முகவரி'),'address',u.address,'autocomplete="street-address" maxlength="500"')}<small>${t('We’ll fill this address in when you request a home visit. You can change it before booking.','வீட்டு வருகைக்கு முன்பதிவு செய்யும்போது முகவரியை மாற்றலாம்.')}</small>`}
  ${submit(therapist?(p.hasProof?'Save practice':'Submit for review'):setup?t('Continue to find care','தொடரவும்'):t('Save changes','சேமிக்கவும்'))}</form>
+ ${setup?action('logout',t('Sign out','வெளியேறு'),'text'):''}
  <div class="bar line">${action('help','Privacy & account removal','text')}${action('remove','Delete unused account','text danger')}</div></div>`;
  if(therapist){
   const point=p.id?p:cities.Salem;
-  const coords=v=>{$('#coords').textContent=v.lat.toFixed(5)+', '+v.lng.toFixed(5)};
+  const coords=v=>{stopLocation();$('#coords').textContent=v.lat.toFixed(5)+', '+v.lng.toFixed(5)};
   currentMap=mountMap($('#practiceMap'),{center:point,zoom:p.id?15:12,pick:true,onMove:coords,translate:t});coords(point);
   (p.services?.length?p.services:[{}]).forEach(addService);
   if(setup)practiceSteps($('#profileForm'));
@@ -517,11 +562,12 @@ function hours(){
 function help(){
  show('Help & privacy',`<div class="stack"><p>This Salem pilot helps you find a practice and coordinate appointments. Use the practice’s own contact details for care questions. Do not send medical records through chat.</p>
  <h3>What is shared?</h3><p>The web app uses the same PhysioConnect service as Android. Location is optional. Map tiles load from OpenStreetMap and reveal the area viewed. Search coordinates go to PhysioConnect. The selected practice receives the submitted home visit address.</p>
- <p>Use your recovery code to reset a forgotten password. You can delete an unused account from Profile. If you have bookings or submitted credentials, use the support request below for manual review.</p>
+ <p>Choose Forgot password on the sign-in screen to get a reset code by email. You can delete an unused account from Profile. If you have bookings or submitted credentials, use the support request below for manual review.</p>
  ${session?action('accountSupport','Request account review or deletion','outline'):'<p>Sign in for account support.</p>'}
  <small>This test version has no payment collection. Confirm fees and arrangements with the practitioner.</small></div>`);
 }
 async function render(){
+ stopLocation();
  const id=++epoch;clearInterval(job);if(dialog.dataset.locked)return;
  close();currentMap?.destroy();currentMap=null;
  route=location.hash.slice(1)||(practitioner()?'today':'explore');
@@ -556,7 +602,6 @@ document.addEventListener('click',async evt=>{
  try{
   switch(act){
    case 'close':if(!dialog.dataset.locked)close();break;
-   case 'savedCode':finishLogin();break;
    case 'lang':tamil=!tamil;writePref('lang',tamil?'ta':'en');render();break;
    case 'login':case 'register':case 'recover':auth(act);break;
    case 'logout':{
@@ -574,7 +619,7 @@ document.addEventListener('click',async evt=>{
    case 'focus':focusPractice(id);break;
    case 'mapView':case 'listView':case 'bothViews':view=act==='listView'?'list':act==='mapView'?'map':'both';$('#results').dataset.view=view;break;
    case 'searchArea':if(newCenter){if(!salemArea(newCenter)){toast('Choose an area within 30 km of Salem.');break}center=newCenter;customPoint=true;exploration()}break;
-   case 'locate':geolocate(p=>{if(!salemArea(p)){toast('You are outside the Salem pilot. Choose a point manually.');return}city='Salem';writePref('city',city);center=p;customPoint=true;if(route==='explore')exploration()});break;
+   case 'locate':geolocate(b,500,p=>{city='Salem';writePref('city',city);center=p;customPoint=true;focusId='';exploration()});break;
    case 'book':book(id);break;
    case 'reschedule':if(v)book(v.therapistId,v.service.id,'',v.id);break;
    case 'chart':visitFilter=date;go('visits');break;
@@ -594,7 +639,7 @@ document.addEventListener('click',async evt=>{
    case 'remove':
     show('Delete unused account',`<form id="withdraw" class="stack"><p>This permanently removes an account without visits or an application. Enter your current password to confirm.</p>${input('Password','password','','required autocomplete="current-password"','password')}${submit('Permanently delete account','btn red')}</form>`);
     bindForm('#withdraw',async d=>{await api('withdraw',d);session=null;visits=[];close();go('explore');toast('Account deleted.')});break;
-   case 'clinicGPS':geolocate(p=>{if($('#practiceMap')){currentMap?.focus(p);$('#coords').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5)}});break;
+   case 'clinicGPS':geolocate(b,100,p=>{if($('#practiceMap')){currentMap?.focus(p);$('#coords').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5)}});break;
    case 'addService':addService();break;
    case 'removeService':b.closest('.service').remove();break;
    case 'addRange':$('.ranges',b.closest('.day')).insertAdjacentHTML('beforeend',intervalRow());break;

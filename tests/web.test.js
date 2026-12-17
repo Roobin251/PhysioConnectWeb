@@ -69,7 +69,7 @@ test("auth tokens go only into a secure browser cookie",async()=>{
  }));
  assert.equal(resp.status,200);const cookie=resp.headers.get("set-cookie");
  for(const v of ["__Host-physio=","Secure","HttpOnly","SameSite=Strict"])assert.ok(cookie.includes(v));
- const data=await resp.json();assert.equal(data.token,undefined);assert.equal(data.recovery,"code");
+ const data=await resp.json();assert.equal(data.token,undefined);assert.equal(data.recovery,undefined);
 });
 test("gateway strips unrelated headers and forwards only the valid app session",async()=>{
  const resp=await call({action:"appointments"},stub(r=>{
@@ -125,4 +125,11 @@ test("website health checks its actual backend and allows only a public status",
    return Response.json({service:"physioconnect",status:"ok",database:"postgres",private:"hidden"});
  }));
  assert.deepEqual(await ok.json(),{service:"physioconnect-web",status:"ok",api:"connected",database:"postgres"});
+});
+
+test("password reset expires any browser cookie and never issues a session",async()=>{
+ const resp=await call({action:"recover"},stub(()=>Response.json({passwordReset:true})));
+ assert.equal(resp.status,200);
+ assert.deepEqual(await resp.json(),{passwordReset:true});
+ assert.match(resp.headers.get("set-cookie"),/Max-Age=0/i);
 });
