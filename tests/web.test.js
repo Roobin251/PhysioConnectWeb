@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
-import {cities,cityName,escapeHTML,day,km,project,unproject,salemArea,choices,requestData,sortProfiles,windowsValid,visitState} from "../public/core.js";
+import {cities,cityName,escapeHTML,day,km,project,unproject,salemArea,choices,requestData,sortProfiles,windowsValid,visitState} from "../src/lib/core.js";
 
 const origin="https://test.invalid";
 const key="b".repeat(64);

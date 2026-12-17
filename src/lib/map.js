@@ -76,6 +76,15 @@ export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,o
   if(delta){ev.preventDefault();const c=project(pos,z);move(unproject({x:c.x+delta[0],y:c.y+delta[1]},z))}
   if(['+','=','-'].includes(ev.key)){ev.preventDefault();move(pos,z+(ev.key==='-'?-1:1),false)}
  };
- const obs=new ResizeObserver(draw);obs.observe(el);draw();
- return {focus(p){highlight=p.id;move({lat:p.lat,lng:p.lng},Math.max(z,14),false)},destroy(){obs.disconnect()},get position(){return pos}};
+ function localize(){
+  surface.setAttribute('aria-label',translate('OpenStreetMap. Use arrows and plus or minus.','OpenStreetMap. அம்புக்குறிகள் மற்றும் கூட்டல் கழித்தல் விசைகளைப் பயன்படுத்தவும்.'));
+  const labels=[translate('Zoom in','பெரிதாக்கு'),translate('Zoom out','சிறிதாக்கு'),translate('Recenter','மையத்திற்குத் திரும்பு')];
+  el.querySelectorAll('[data-z]').forEach((b,i)=>b.setAttribute('aria-label',labels[i]));
+ }
+ const obs=new ResizeObserver(draw);obs.observe(el);localize();draw();
+ return {update(center,items,language){
+   translate=language;localize();points=items;
+   if(pos.lat!==center.lat||pos.lng!==center.lng)pos=center;
+   draw()
+ },destroy(){obs.disconnect();el.replaceChildren()}};
 }

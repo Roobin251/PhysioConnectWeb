@@ -1,0 +1,174 @@
+.mapWrap {
+  position: sticky;
+  top: 15px;
+  isolation: isolate;
+}
+.map {
+  height: clamp(440px, 57vh, 680px);
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #e3eadf;
+  border-radius: 23px;
+  border: 1px solid #cbdccf;
+  isolation: isolate;
+}
+.picker {
+  height: 276px;
+  border-radius: 14px;
+}
+.canvas,
+.tiles,
+.plane,
+.markers {
+  position: absolute;
+  inset: 0;
+}
+.canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.canvas:active {
+  cursor: grabbing;
+}
+.canvas:focus-visible {
+  outline-offset: -5px;
+}
+.tiles {
+  pointer-events: none;
+}
+.tiles img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  top: 0;
+  left: 0;
+  user-select: none;
+}
+.markers {
+  pointer-events: none;
+}
+.mapPin {
+  pointer-events: auto;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  color: white;
+  padding: 7px 11px;
+  box-shadow: 0 2px 8px #0003;
+  background: var(--green);
+  border: 2px solid white;
+  border-radius: 20px;
+  font-weight: 700;
+  z-index: 1;
+}
+.mapPin.chosen,
+.mapPin:hover {
+  background: #e7fe9a;
+  color: var(--ink);
+  z-index: 3;
+}
+.mapPin:active {
+  transform: translate(-50%, -100%);
+}
+.mapControls,
+.attribution,
+.tileError,
+.cross,
+.mapBtn,
+#pinInfo {
+  position: absolute;
+  z-index: 2;
+}
+.mapControls {
+  right: 16px;
+  bottom: 35px;
+  border-radius: 13px;
+  display: grid;
+  overflow: hidden;
+  box-shadow: 0 2px 12px #1b41321e;
+}
+.mapControls button {
+  font-size: 22px;
+  line-height: 1;
+  height: 41px;
+  width: 42px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.mapControls button:hover {
+  background: var(--light);
+}
+.attribution {
+  right: 0;
+  bottom: 0;
+  padding: 3px 7px;
+  background: #fffffff2;
+  font-size: 11px;
+}
+.mapBtn {
+  background: white;
+  box-shadow: 0 1px 10px #15382c24;
+  color: var(--deep);
+  min-height: 39px;
+  padding: 10px 14px;
+  border-radius: 45px;
+  font-size: 0.86rem;
+}
+.locate {
+  left: 15px;
+  top: 15px;
+}
+.reset {
+  left: 15px;
+  bottom: 28px;
+}
+.findHere {
+  top: 15px;
+  right: 15px;
+  background: var(--deep);
+  color: white;
+}
+.cross {
+  width: 19px;
+  height: 19px;
+  background: #147f70;
+  box-shadow:
+    0 0 0 8px #13706429,
+    0 1px 8px #172a2570;
+  left: 50%;
+  top: 50%;
+  border-radius: 100%;
+  border: 3px solid white;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.picker .cross {
+  background: #ca5227;
+}
+.tileError {
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  border-radius: 14px;
+  padding: 12px;
+  font-weight: 600;
+  width: max-content;
+  max-width: 90%;
+}
+#pinInfo {
+  bottom: 84px;
+  left: 15px;
+  max-width: 70%;
+}
+.map.picker,
+.map.picker .canvas {
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map.picker .canvas:active {
+  cursor: grabbing;
+}
