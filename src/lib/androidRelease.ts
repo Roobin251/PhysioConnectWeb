@@ -1,6 +1,6 @@
 export const androidRelease = {
-  version: "2.5",
-  url: "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.5/PhysioConnect-2.5.apk",
-  bytes: 52224047,
-  sha256: "0a39d7b32eb150c5af846e9857248d1d6c9c4e8e9787069f0ade4f916445e119",
+  version: "2.6",
+  url: "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.6/PhysioConnect-2.6.apk",
+  bytes: 52414568,
+  sha256: "cc234674b0346d3911694ee013df9668d8af8000a2f0bd3611c2db9aa35b5c2d",
 };

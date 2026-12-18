@@ -244,7 +244,13 @@ test("public Android download has a working header path and link in both languag
     await p.locator('header a[href="#/android"]:visible').click();
     await expect(p.locator(".apk")).toHaveAttribute(
       "href",
-      "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.5/PhysioConnect-2.5.apk",
+      "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.6/PhysioConnect-2.6.apk",
+    );
+    await expect(p.locator(".downloadHero small")).toContainText(
+      "v2.6 · 52.4 MB",
+    );
+    await expect(p.locator(".install code")).toHaveText(
+      "cc234674b0346d3911694ee013df9668d8af8000a2f0bd3611c2db9aa35b5c2d",
     );
     await expect(p.locator("dialog")).toHaveCount(0);
     await fit(p);
@@ -254,6 +260,13 @@ test("public Android download has a working header path and link in both languag
         fullPage: true,
       });
     await p.locator(".lang").click();
+    await expect(p.locator(".install ol")).toContainText(
+      "PhysioConnect-2.6.apk",
+    );
+    await expect(p.locator(".apk")).toHaveAttribute(
+      "href",
+      /\/android-v2\.6\/PhysioConnect-2\.6\.apk$/,
+    );
     await fit(p);
     await p.locator(".lang").click();
     await p.locator(".backToWeb").click();

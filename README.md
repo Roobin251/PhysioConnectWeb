@@ -1,6 +1,6 @@
 # PhysioConnect Web | Salem pilot
 
-[Open PhysioConnect](https://physioconnect.roobinapps.workers.dev/) · [Android early access](https://physioconnect.roobinapps.workers.dev/#/android) · [Android 2.5 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.5)
+[Open PhysioConnect](https://physioconnect.roobinapps.workers.dev/) · [Android early access](https://physioconnect.roobinapps.workers.dev/#/android) · [Android 2.6 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.6)
 
 Search for a physiotherapist in Salem, request a visit and message your practice in English or Tamil. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
 
