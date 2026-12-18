@@ -9,7 +9,8 @@ import type {
   Payload,
 } from "./model";
 export const cities: Record<"Salem" | "Chennai", Point>;
-export function salemArea(p: Point): boolean;
+export const SEARCH_RADIUS_KM: number;
+export function inRange(p: Point): boolean;
 export function km(a: Point, b: Point): number;
 export function day(n?: number, t?: number): string;
 export function time(

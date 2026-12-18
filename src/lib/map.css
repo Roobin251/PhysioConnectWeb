@@ -48,6 +48,16 @@
 .markers {
   pointer-events: none;
 }
+.searchRadius {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #147f70;
+  border-radius: 50%;
+  background: #147f7014;
+  pointer-events: none;
+}
 .mapPin {
   pointer-events: auto;
   position: absolute;

@@ -1,4 +1,4 @@
-import { cities, day, km, salemArea, sortProfiles, visitState } from "./core";
+import { cities, day, inRange, km, sortProfiles, visitState } from "./core";
 import type { Match, Search, Visit, Service, Booking } from "./model";
 export const defaults = (): Search => ({
   query: "",
@@ -8,12 +8,11 @@ export const defaults = (): Search => ({
   available: false,
   rating: 0,
   sort: "nearest",
-  city: "Salem",
   point: cities.Salem,
-  manual: false,
   map: false,
 });
 export function eligible(list: Match[], s: Search) {
+  if (!inRange(s.point)) return [];
   const terms: Record<string, string> = {
     முழங்கால்: "knee",
     முதுகு: "back",
@@ -27,16 +26,17 @@ export function eligible(list: Match[], s: Search) {
     list
       .filter(
         (p) =>
-          salemArea(p) &&
+          inRange(p) &&
           (!s.language || p.languages?.includes(s.language)) &&
           p.score >= s.rating,
       )
       .map((p) => {
+        const distance = km(s.point, p);
         const services = p.services.filter(
           (v) =>
             (!s.mode || v.mode === s.mode) &&
             (s.fee === "" || v.price <= Math.round(Number(s.fee) * 100)) &&
-            (v.mode !== "Home" || km(s.point, p) <= p.radius),
+            (v.mode !== "Home" || distance <= p.radius),
         );
         const matches = [
           p.fullName,
@@ -51,6 +51,7 @@ export function eligible(list: Match[], s: Search) {
         );
         return {
           ...p,
+          km: distance,
           services: matches ? services : [],
           fromPrice: Math.min(...services.map((v) => v.price)),
         };

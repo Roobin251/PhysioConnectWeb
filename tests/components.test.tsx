@@ -90,8 +90,24 @@ describe("filter and service fidelity", () => {
     expect(
       eligible([match], { ...defaults(), query: "முழங்கால்", language: "Tamil" }),
     ).toHaveLength(1));
-  it("excludes outside Salem even if near the search centre", () =>
-    expect(eligible([{ ...match, lat: 12.1 }], defaults())).toHaveLength(0));
+  it("measures 30 km from the selected pin and respects shorter home coverage", () => {
+    const point = cities.Chennai;
+    const search = { ...defaults(), point };
+    const north = (km: number) => ({
+      ...match,
+      ...point,
+      lat: point.lat + (km * 180) / (Math.PI * 6371),
+      id: String(km),
+    });
+    const profiles = [match, north(30.01), north(29.99), north(9)];
+    const nearby = eligible(profiles, search);
+    expect(nearby.map((p) => p.id)).toEqual(["9", "29.99"]);
+    expect(nearby[1].km).toBeCloseTo(29.99);
+    expect(
+      eligible(profiles, { ...search, mode: "Home" }).map((p) => p.id),
+    ).toEqual(["9"]);
+    expect(eligible(profiles, defaults()).map((p) => p.id)).toEqual(["test"]);
+  });
   it("changing dates never preselects a time or erases home input", () => {
     const d = reduceBooking(
       {

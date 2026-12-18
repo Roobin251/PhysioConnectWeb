@@ -40,7 +40,9 @@ async function login(p: Page, user: string) {
 }
 const snap = async (p: Page, name: string) => {
   await p.evaluate(() => document.fonts.ready.then(() => {}));
-  await p.screenshot({ path: "evidence/" + name + ".png" });
+  await p.screenshot({
+    path: (process.env.PC_EVIDENCE_DIR || "evidence") + "/" + name + ".png",
+  });
 };
 test("compiled gateway, focus, repeated sign in dismissal, responsive English and Tamil", async ({
   page: p,
@@ -354,15 +356,63 @@ test("new patient onboarding, saved details, restricted account screens", async 
   await expect(p.locator("dialog")).toBeVisible();
   await expect(p.locator("textarea[name=accessNeeds]")).toHaveCount(0);
 });
-test("outside pilot, practice map keyboard, language and profile draft, calendar", async ({
+test("GPS and manual searches follow a 30 km radius outside Salem through booking", async ({
+  page: p,
+  context,
+}) => {
+  await p.setViewportSize({ width: 360, height: 830 });
+  await p.route("https://**/*", (r) => r.abort());
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({
+    latitude: 12.1218,
+    longitude: 78.1554,
+    accuracy: 10,
+  });
+  await p.goto("/");
+  await login(p, "patient");
+  const cards = p.locator("article.practice");
+  const tools = p.locator(".tools");
+  await expect(cards).toHaveCount(2);
+  await btn(tools, "Salem").click();
+  await btn(p, "Use my location").click();
+  await expect(p.locator("dialog")).toContainText("12.12180, 78.15540");
+  await btn(p, "Search this area").click();
+  await expect(p.getByText("Within 30 km of your pin")).toBeVisible();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Malar S.");
+  await btn(p, "Clinic").click();
+  await btn(tools, "Map").click();
+  await expect(p.locator(".searchRadius")).toBeVisible();
+  await expect(p.locator(".mapPin")).toHaveAttribute("aria-label", /Malar/);
+  await fit(p);
+  await cards.locator(".primary").click();
+  await expect(p.locator("dialog .choice[aria-pressed=true]")).toContainText(
+    "Initial assessment",
+  );
+  await p.locator("dialog .actions .primary").click();
+  await expect(p.locator(".slots button").first()).toBeVisible();
+  await p.keyboard.press("Escape");
+  await btn(tools, "Selected area").click();
+  await btn(p.locator("dialog"), "Chennai").click();
+  await btn(p, "Search this area").click();
+  await expect(p.getByText("No matching practices")).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  await expect(p.locator(".mapPin")).toHaveCount(0);
+  await p.locator(".canvas").press("ArrowRight");
+  await expect(btn(tools, "Selected area")).toBeVisible();
+  await btn(tools, "Selected area").click();
+  await btn(p.locator("dialog"), "Salem").click();
+  await btn(p, "Search this area").click();
+  await expect(cards).toHaveCount(2);
+});
+test("nearby listing, practice map keyboard, language and profile draft, calendar", async ({
   page: p,
 }) => {
   await guard(p);
   await p.setViewportSize({ width: 390, height: 850 });
   await p.goto("/");
   await login(p, "outside");
-  await expect(p.getByText(/outside the 30 km/)).toBeVisible();
-  await btn(p, "Review clinic pin").click();
+  await p.getByText("Listed nearby").click();
   const map = p.locator(".canvas");
   await map.focus();
   const scroll = await p.evaluate(() => window.scrollY);

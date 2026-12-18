@@ -135,9 +135,7 @@ export type Search = {
   available: boolean;
   rating: number;
   sort: string;
-  city: "Salem" | "Chennai";
   point: Point;
-  manual: boolean;
   map: boolean;
 };
 export type Booking = {

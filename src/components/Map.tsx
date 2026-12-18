@@ -3,7 +3,7 @@ import { LocateFixed } from "lucide-react";
 import { useApp } from "../app/context";
 import { mountMap } from "../lib/map";
 import type { Point, Match } from "../lib/model";
-import { salemArea } from "../lib/core";
+import { inRange } from "../lib/core";
 import { Button } from "./ui";
 import "../lib/map.css";
 const none: Match[] = [];
@@ -12,12 +12,14 @@ export default function Map({
   onMove,
   items = none,
   select,
+  radiusKm,
   pick = true,
 }: {
   point: Point;
   onMove: (p: Point) => void;
   items?: Match[];
   select?: (id: string) => void;
+  radiusKm?: number;
   pick?: boolean;
 }) {
   const { t } = useApp(),
@@ -31,6 +33,7 @@ export default function Map({
     const widget = mountMap(container.current!, {
       center: point,
       points: items,
+      radiusKm,
       pick,
       translate: t,
       onMove: (p) => handlers.current.onMove(p),
@@ -41,7 +44,7 @@ export default function Map({
       widget.destroy();
       map.current = null;
     };
-  }, [pick]);
+  }, [pick, radiusKm]);
   useEffect(() => map.current?.update(point, items, t), [point, items, t]);
   return (
     <div className="stack gap-2">
@@ -78,14 +81,20 @@ export function Locator({ use }: { use: (p: Point) => void }) {
       if (err === "denied" || !best || best.accuracy > 500)
         return show(err || "fail");
       const point = { lat: best.latitude, lng: best.longitude };
-      if (!salemArea(point)) return show("far");
+      if (!inRange(point)) return show("fail");
       show("");
       use(point);
     };
     const timer = setTimeout(() => finish(), 18000);
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        if (p.timestamp < Date.now() - 20000 || p.coords.accuracy <= 0) return;
+        if (
+          done ||
+          p.timestamp < Date.now() - 20000 ||
+          !Number.isFinite(p.coords.accuracy) ||
+          p.coords.accuracy <= 0
+        )
+          return;
         if (!best || p.coords.accuracy < best.accuracy) best = p.coords;
         if (best.accuracy <= 40) finish();
       },
@@ -113,15 +122,10 @@ export function Locator({ use }: { use: (p: Point) => void }) {
       </Button>
       {message && (
         <p className="hint" role="status">
-          {message === "far"
-            ? t(
-                "The estimate is outside Salem. Your pin has not moved. Choose the area manually.",
-                "இருப்பிடம் சேலத்திற்கு வெளியே உள்ளது. குறி மாறவில்லை. பகுதியைத் தேர்வு செய்யவும்.",
-              )
-            : t(
-                "Precise location unavailable. Move the pin or choose an area manually.",
-                "இருப்பிடம் கிடைக்கவில்லை. வரைபடத்தில் இடத்தைத் தேர்வு செய்யவும்.",
-              )}
+          {t(
+            "Precise location unavailable. Move the pin or choose an area manually.",
+            "இருப்பிடம் கிடைக்கவில்லை. வரைபடத்தில் இடத்தைத் தேர்வு செய்யவும்.",
+          )}
         </p>
       )}
     </div>

@@ -29,7 +29,7 @@ import {
   Next,
 } from "../components/ui";
 import { useRead } from "../lib/api";
-import { cities, money, salemArea } from "../lib/core";
+import { cities, inRange, money, SEARCH_RADIUS_KM } from "../lib/core";
 import { defaults, eligible, groups } from "../lib/rules";
 import {
   modes,
@@ -71,17 +71,19 @@ const shortcuts = [
     "M12 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 26a8 8 0 1 1 0-16 8 8 0 1 1 0 16M15 9l3 8h6l4 10h-4m-7-14h6",
   ],
 ];
+function preset(point: Point) {
+  return Object.entries(cities).find(
+    ([, p]) => p.lat === point.lat && p.lng === point.lng,
+  )?.[0];
+}
 function Area({ close }: { close: () => void }) {
   const { search, setSearch, t } = useApp(),
     [point, set] = useState(search.point);
-  function apply(p: Point, city: Criteria["city"] = "Salem") {
-    setSearch((s) => ({
-      ...s,
-      city,
-      point: p,
-      manual: city === "Salem" && p !== cities.Salem,
-    }));
-    localStorage.setItem("pc.city", city);
+  function apply() {
+    setSearch((s) => ({ ...s, point }));
+    // Remember named shortcuts only. Precise locations stay in memory.
+    const city = preset(point);
+    if (city) localStorage.setItem("pc.city", city);
     close();
   }
   return (
@@ -91,16 +93,22 @@ function Area({ close }: { close: () => void }) {
     >
       <p>
         {t(
-          "Set a search centre to compare distances and home coverage. GPS is optional. Map tiles show OpenStreetMap the area viewed.",
-          "தூரம் மற்றும் வீட்டு வருகைக்கான எல்லையை அறிய இடத்தைக் குறிக்கவும். ஜிபிஎஸ் விருப்பமானது. வரைபடப் பகுதி OpenStreetMap உடன் பகிரப்படும்.",
+          `Use your location or move the pin to find practices within ${SEARCH_RADIUS_KM} km. OpenStreetMap receives the area you view.`,
+          `உங்கள் இருப்பிடத்தைப் பயன்படுத்தவும் அல்லது வரைபடத்தில் இடத்தைக் குறிக்கவும். ${SEARCH_RADIUS_KM} கி.மீ.க்குள் உள்ள மையங்களைக் காணலாம். நீங்கள் பார்க்கும் பகுதி OpenStreetMap உடன் பகிரப்படும்.`,
         )}
       </p>
       <div className="row">
-        <Button tone="soft" onClick={() => set(cities.Salem)}>
+        <Button
+          tone={preset(point) === "Salem" ? "soft" : "outline"}
+          onClick={() => set(cities.Salem)}
+        >
           {t("Salem", "சேலம்")}
         </Button>
-        <Button tone="outline" onClick={() => apply(cities.Chennai, "Chennai")}>
-          {t("Chennai · Preview", "சென்னை · முன்னோட்டம்")}
+        <Button
+          tone={preset(point) === "Chennai" ? "soft" : "outline"}
+          onClick={() => set(cities.Chennai)}
+        >
+          {t("Chennai", "சென்னை")}
         </Button>
       </div>
       <Locator use={set} />
@@ -116,15 +124,7 @@ function Area({ close }: { close: () => void }) {
         </Button>
       </div>
       <PracticeMap point={point} onMove={set} />
-      {!salemArea(point) && (
-        <p className="hint">
-          {t(
-            "Choose a point within 30 km of Salem.",
-            "சேலத்திலிருந்து 30 கி.மீ.க்குள் தேர்வு செய்யவும்.",
-          )}
-        </p>
-      )}
-      <Button disabled={!salemArea(point)} onClick={() => apply(point)}>
+      <Button disabled={!inRange(point)} onClick={apply}>
         {t("Search this area", "இந்தப் பகுதியில் தேடு")}
       </Button>
     </Modal>
@@ -132,16 +132,17 @@ function Area({ close }: { close: () => void }) {
 }
 export function AreaButton() {
   const { t, search } = useApp(),
+    city = preset(search.point),
     [open, set] = useState(false);
   return (
     <>
       <Button tone="quiet" className="area" onClick={() => set(true)}>
         <MapPin />
-        {search.city === "Chennai"
+        {city === "Chennai"
           ? t("Chennai", "சென்னை")
-          : search.manual
-            ? t("Selected area", "தேர்ந்த பகுதி")
-            : t("Salem", "சேலம்")}
+          : city === "Salem"
+            ? t("Salem", "சேலம்")
+            : t("Selected area", "தேர்ந்த பகுதி")}
         <ChevronDown />
       </Button>
       {open && <Area close={() => set(false)} />}
@@ -319,17 +320,17 @@ export function Explore() {
     return () => clearTimeout(timeout);
   }, [s]);
   const patient = session?.me.role === "patient",
-    preview = s.city === "Chennai";
+    city = preset(s.point);
   const { data, loading, error, refresh } = useRead(
     "nearby",
     {
-      ...draft.point,
+      ...s.point,
       mode: draft.mode,
       maxPrice: draft.fee === "" ? null : Math.round(+draft.fee * 100),
       rating: draft.rating,
       available: draft.available,
     },
-    patient && !preview && salemArea(draft.point),
+    patient && inRange(s.point),
     60000,
   );
   const list = eligible(data?.profiles ?? [], s);
@@ -347,9 +348,7 @@ export function Explore() {
   const clear = () =>
     update({
       ...defaults(),
-      city: s.city,
       point: s.point,
-      manual: s.manual,
       map: s.map,
     });
   return (
@@ -368,19 +367,19 @@ export function Explore() {
         <div className="relative z-1">
           <div className="eyebrow">
             <span className="pulse" />
-            {preview
-              ? t("Chennai preview", "சென்னை முன்னோட்டம்")
-              : t("Salem, Tamil Nadu", "சேலம், தமிழ்நாடு")}
+            {city === "Chennai"
+              ? t("Chennai, Tamil Nadu", "சென்னை, தமிழ்நாடு")
+              : city === "Salem"
+                ? t("Salem, Tamil Nadu", "சேலம், தமிழ்நாடு")
+                : t("Selected area", "தேர்ந்த பகுதி")}
           </div>
           <h1>
-            {preview
-              ? t("Chennai is coming soon", "விரைவில் சென்னையில்")
-              : t(
-                  "Find a physiotherapist in Salem",
-                  "சேலத்தில் இயன்முறை மருத்துவரைத் தேடுங்கள்",
-                )}
+            {t(
+              "Find a physiotherapist near you",
+              "அருகிலுள்ள இயன்முறை மருத்துவரைத் தேடுங்கள்",
+            )}
           </h1>
-          {!patient && !preview && (
+          {!patient && (
             <p>
               {t(
                 "Compare fees and available times before you request a visit.",
@@ -388,222 +387,192 @@ export function Explore() {
               )}
             </p>
           )}
-          {preview ? (
-            <Button
-              onClick={() => {
-                localStorage.setItem("pc.city", "Salem");
-                update({ city: "Salem", point: cities.Salem, manual: false });
-              }}
-            >
-              {t("Back to Salem", "சேலத்திற்குத் திரும்பு")}
-            </Button>
-          ) : (
-            <>
-              <form
-                className="search"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  commit(s);
-                  if (!session) auth();
-                  else document.querySelector<HTMLElement>("#results")?.focus();
-                }}
-              >
-                <Search />
-                <input
-                  aria-label={t("Search", "தேடு")}
-                  placeholder={t("Area, clinic or name", "பகுதி, மையம், பெயர்")}
-                  value={s.query}
-                  maxLength={120}
-                  onChange={(e) => update({ query: e.target.value })}
-                />
-                <Button type="submit">{t("Find care", "தேடு")}</Button>
-              </form>
-              <div
-                className="modes"
-                role="group"
-                aria-label={t("Visit type", "சந்திப்பு வகை")}
-              >
-                {(["", ...modes] as const).map((m, i) => {
-                  const Icon = modesIcons[i];
-                  return (
-                    <button
-                      key={m}
-                      aria-pressed={s.mode === m}
-                      onClick={() => update({ mode: m })}
-                    >
-                      <Icon />
-                      {m ? mode(m) : t("All", "அனைத்தும்")}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
+          <form
+            className="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit(s);
+              if (!session) auth();
+              else document.querySelector<HTMLElement>("#results")?.focus();
+            }}
+          >
+            <Search />
+            <input
+              aria-label={t("Search", "தேடு")}
+              placeholder={t("Area, clinic or name", "பகுதி, மையம், பெயர்")}
+              value={s.query}
+              maxLength={120}
+              onChange={(e) => update({ query: e.target.value })}
+            />
+            <Button type="submit">{t("Find care", "தேடு")}</Button>
+          </form>
+          <div
+            className="modes"
+            role="group"
+            aria-label={t("Visit type", "சந்திப்பு வகை")}
+          >
+            {(["", ...modes] as const).map((m, i) => {
+              const Icon = modesIcons[i];
+              return (
+                <button
+                  key={m}
+                  aria-pressed={s.mode === m}
+                  onClick={() => update({ mode: m })}
+                >
+                  <Icon />
+                  {m ? mode(m) : t("All", "அனைத்தும்")}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <img alt="" src="/movement.svg" className="scene" />
       </section>
-      {!preview && (
-        <>
-          <section className="quick">
-            {shortcuts.map(([en, tm, path]) => (
-              <button
-                key={en}
-                aria-pressed={s.query === en || s.query === tm}
-                onClick={() =>
-                  update({
-                    query: s.query === en || s.query === tm ? "" : ta ? tm : en,
-                  })
-                }
+      <section className="quick">
+        {shortcuts.map(([en, tm, path]) => (
+          <button
+            key={en}
+            aria-pressed={s.query === en || s.query === tm}
+            onClick={() =>
+              update({
+                query: s.query === en || s.query === tm ? "" : ta ? tm : en,
+              })
+            }
+          >
+            <svg aria-hidden viewBox="0 0 32 32">
+              <path d={path} />
+            </svg>
+            {t(en, tm)}
+          </button>
+        ))}
+      </section>
+      <section className="stack">
+        <div className="row justify-between">
+          <div>
+            <h2 id="results" tabIndex={-1}>
+              {t("Nearby practices", "அருகிலுள்ள மையங்கள்")}
+            </h2>
+            <small>
+              {t(
+                `Within ${SEARCH_RADIUS_KM} km of your pin`,
+                `நீங்கள் தேர்ந்தெடுத்த இடத்திலிருந்து ${SEARCH_RADIUS_KM} கி.மீ.க்குள்`,
+              )}
+            </small>
+          </div>
+          <div className="row tools">
+            <AreaButton />
+            <Button tone="outline" onClick={() => setFilters(true)}>
+              <SlidersHorizontal />
+              {t("Filters", "வடிகட்டிகள்")}
+              {chips.length ? " (" + chips.length + ")" : ""}
+            </Button>
+            <Button
+              tone="outline"
+              aria-pressed={s.map}
+              onClick={() => update({ map: !s.map })}
+            >
+              {s.map ? (
+                <>
+                  <List />
+                  {t("List", "பட்டியல்")}
+                </>
+              ) : (
+                <>
+                  <MapIcon />
+                  {t("Map", "வரைபடம்")}
+                </>
+              )}
+            </Button>
+            {patient && (
+              <select
+                aria-label={t("Sort", "வரிசை")}
+                value={s.sort}
+                onChange={(e) => update({ sort: e.target.value })}
               >
-                <svg aria-hidden viewBox="0 0 32 32">
-                  <path d={path} />
-                </svg>
-                {t(en, tm)}
-              </button>
+                <option value="nearest">{t("Nearest", "அருகில்")}</option>
+                <option value="soon">{t("Soonest", "விரைவில்")}</option>
+                <option value="fee">{t("Lowest fee", "குறைந்த கட்டணம்")}</option>
+              </select>
+            )}
+          </div>
+        </div>
+        {!!chips.length && (
+          <div className="row">
+            {chips.map(([text, o], i) => (
+              <Button key={i} tone="soft" onClick={() => update(o)}>
+                {text}
+                <X />
+              </Button>
             ))}
-          </section>
-          <section className="stack">
-            <div className="row justify-between">
-              <div>
-                <h2 id="results" tabIndex={-1}>
-                  {t("Nearby practices", "அருகிலுள்ள மையங்கள்")}
-                </h2>
-                <small>
-                  {t(
-                    "Within the 30 km Salem pilot",
-                    "சேலத்தில் 30 கி.மீ. எல்லைக்குள்",
-                  )}
-                </small>
-              </div>
-              <div className="row tools">
-                <AreaButton />
-                <Button tone="outline" onClick={() => setFilters(true)}>
-                  <SlidersHorizontal />
-                  {t("Filters", "வடிகட்டிகள்")}
-                  {chips.length ? " (" + chips.length + ")" : ""}
-                </Button>
-                <Button
-                  tone="outline"
-                  aria-pressed={s.map}
-                  onClick={() => update({ map: !s.map })}
-                >
-                  {s.map ? (
-                    <>
-                      <List />
-                      {t("List", "பட்டியல்")}
-                    </>
-                  ) : (
-                    <>
-                      <MapIcon />
-                      {t("Map", "வரைபடம்")}
-                    </>
-                  )}
-                </Button>
-                {patient && (
-                  <select
-                    aria-label={t("Sort", "வரிசை")}
-                    value={s.sort}
-                    onChange={(e) => update({ sort: e.target.value })}
-                  >
-                    <option value="nearest">{t("Nearest", "அருகில்")}</option>
-                    <option value="soon">{t("Soonest", "விரைவில்")}</option>
-                    <option value="fee">
-                      {t("Lowest fee", "குறைந்த கட்டணம்")}
-                    </option>
-                  </select>
-                )}
-              </div>
+            <Button tone="quiet" onClick={clear}>
+              {t("Clear all", "அனைத்தையும் நீக்கு")}
+            </Button>
+          </div>
+        )}
+        {s.map && (
+          <PracticeMap
+            point={s.point}
+            radiusKm={SEARCH_RADIUS_KM}
+            onMove={(point) => update({ point })}
+            items={list.filter((p) =>
+              p.services.some((v) => v.mode === "Clinic"),
+            )}
+            select={(id) => book({ id, mode: s.mode || undefined })}
+          />
+        )}
+        {!patient ? (
+          <div className="gate">
+            <div className="symbol">
+              <LockKeyhole />
             </div>
-            {!!chips.length && (
-              <div className="row">
-                {chips.map(([text, o], i) => (
-                  <Button key={i} tone="soft" onClick={() => update(o)}>
-                    {text}
-                    <X />
-                  </Button>
-                ))}
-                <Button tone="quiet" onClick={clear}>
-                  {t("Clear all", "அனைத்தையும் நீக்கு")}
-                </Button>
-              </div>
-            )}
-            {s.map && (
-              <PracticeMap
-                point={s.point}
-                onMove={(point) => update({ point, manual: true })}
-                items={list.filter((p) =>
-                  p.services.some((v) => v.mode === "Clinic"),
+            <div>
+              <h3>
+                {t(
+                  "Sign in to compare practitioners",
+                  "நிபுணர்களை ஒப்பிட உள்நுழையவும்",
                 )}
-                select={(id) => book({ id, mode: s.mode || undefined })}
-              />
-            )}
-            {!patient ? (
-              <div className="gate">
-                <div className="symbol">
-                  <LockKeyhole />
-                </div>
-                <div>
-                  <h3>
-                    {t(
-                      "Sign in to compare practitioners",
-                      "நிபுணர்களை ஒப்பிட உள்நுழையவும்",
-                    )}
-                  </h3>
-                  <p>
-                    {t(
-                      "Listings are private during the pilot. Your search will be here when you return.",
-                      "சோதனைக் காலத்தில் பட்டியலைக் காண உள்நுழைய வேண்டும். உங்கள் தேடல் மாறாது.",
-                    )}
-                  </p>
-                </div>
-                <Next onClick={() => auth()}>{t("Sign in", "உள்நுழைய")}</Next>
-              </div>
-            ) : !salemArea(s.point) ? (
-              <Empty
-                title={t("Outside the Salem pilot", "சேலம் எல்லைக்கு வெளியே")}
-              >
-                <Button
-                  onClick={() => update({ point: cities.Salem, manual: false })}
-                >
-                  {t("Return to Salem", "சேலத்திற்குத் திரும்பு")}
+              </h3>
+              <p>
+                {t(
+                  "Listings are private during the pilot. Your search will be here when you return.",
+                  "சோதனைக் காலத்தில் பட்டியலைக் காண உள்நுழைய வேண்டும். உங்கள் தேடல் மாறாது.",
+                )}
+              </p>
+            </div>
+            <Next onClick={() => auth()}>{t("Sign in", "உள்நுழைய")}</Next>
+          </div>
+        ) : (
+          <>
+            <ErrorText error={error} retry={refresh} />
+            {loading && !data ? (
+              <Loading />
+            ) : !error && !list.length ? (
+              <Empty title={t("No matching practices", "பொருத்தமான மையம் இல்லை")}>
+                <p>
+                  {s.fee
+                    ? t(
+                        "Try a higher fee limit or another visit type.",
+                        "கட்டண வரம்பை உயர்த்தவும் அல்லது வேறு சந்திப்பு வகையைத் தேர்வு செய்யவும்.",
+                      )
+                    : t(
+                        "Choose another area or remove a filter.",
+                        "வேறு பகுதியைத் தேர்வு செய்யவும் அல்லது வடிகட்டியை நீக்கவும்.",
+                      )}
+                </p>
+                <Button tone="outline" onClick={clear}>
+                  {t("Clear all", "அனைத்தையும் நீக்கு")}
                 </Button>
               </Empty>
             ) : (
-              <>
-                <ErrorText error={error} retry={refresh} />
-                {loading && !data ? (
-                  <Loading />
-                ) : !error && !list.length ? (
-                  <Empty
-                    title={t("No matching practices", "பொருத்தமான மையம் இல்லை")}
-                  >
-                    <p>
-                      {s.fee
-                        ? t(
-                            "Try a higher fee limit or another visit type.",
-                            "கட்டண வரம்பை உயர்த்தவும் அல்லது வேறு சந்திப்பு வகையைத் தேர்வு செய்யவும்.",
-                          )
-                        : t(
-                            "Choose another area or remove a filter.",
-                            "வேறு பகுதியைத் தேர்வு செய்யவும் அல்லது வடிகட்டியை நீக்கவும்.",
-                          )}
-                    </p>
-                    <Button tone="outline" onClick={clear}>
-                      {t("Clear all", "அனைத்தையும் நீக்கு")}
-                    </Button>
-                  </Empty>
-                ) : (
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    {list.map((p) => (
-                      <Card key={p.id} p={p} />
-                    ))}
-                  </div>
-                )}
-              </>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {list.map((p) => (
+                  <Card key={p.id} p={p} />
+                ))}
+              </div>
             )}
-          </section>
-        </>
-      )}
+          </>
+        )}
+      </section>
       {filters && <Filter close={() => setFilters(false)} />}
     </div>
   );

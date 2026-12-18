@@ -69,7 +69,7 @@ function App() {
   const t = useCallback((en: string, tm: string) => (ta ? tm : en), [ta]);
   const [search, setSearch] = useState(() =>
     localStorage.getItem("pc.city") === "Chennai"
-      ? { ...defaults(), city: "Chennai" as const, point: cities.Chennai }
+      ? { ...defaults(), point: cities.Chennai }
       : defaults(),
   );
   const [booking, book] = useState<Booking>(),
@@ -462,7 +462,7 @@ function App() {
             )}
         </Suspense>
         <footer className="row justify-between">
-          <span>PhysioConnect · {t("Salem pilot", "சேலம் சோதனைத் திட்டம்")}</span>
+          <span>PhysioConnect · {t("Early access", "முன்வெளியீடு")}</span>
           <Button tone="quiet" onClick={ctx.help}>
             {t("Help & privacy", "உதவியும் தனியுரிமையும்")}
           </Button>

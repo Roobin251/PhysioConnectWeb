@@ -7,7 +7,7 @@ export function km(a,b){
  const h=Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lng-b.lng)*rad/2)**2;
  return 12742*Math.asin(Math.sqrt(Math.min(1,h)));
 }
-export const salemArea=p=>inRange(p)&&km(p,cities.Salem)<=30;
+export const SEARCH_RADIUS_KM=30;
 export const day=(n=0,t=Date.now())=>new Date(t+19800000+n*86400000).toISOString().slice(0,10);
 export const time=(t,options={day:'numeric',month:'short',hour:'numeric',minute:'2-digit'},locale='en-IN')=>new Date(t).toLocaleString(locale,{timeZone:'Asia/Kolkata',...options});
 export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
@@ -25,7 +25,7 @@ export function choices(a,role,now=Date.now()){
 }
 export function sortProfiles(items,sort){
  const value=p=>sort==='fee'?p.fromPrice:sort==='soon'?p.next?.start??Infinity:p.km;
- return items.filter(p=>p.verified&&p.active&&p.km<=30&&inRange(p)).sort((a,b)=>value(a)-value(b)||String(a.id).localeCompare(String(b.id)));
+ return items.filter(p=>p.verified&&p.active&&p.km>=0&&p.km<=SEARCH_RADIUS_KM&&inRange(p)).sort((a,b)=>value(a)-value(b)||String(a.id).localeCompare(String(b.id)));
 }
 export function requestData(p,service,start,minutes,requestId,replaces,point,address){
  if(!p||!service||!Number.isSafeInteger(start)||!requestId)throw Error("Choose a time first.");

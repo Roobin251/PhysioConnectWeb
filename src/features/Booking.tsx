@@ -20,7 +20,7 @@ import {
 import Map, { Locator } from "../components/Map";
 import { api, Failure, useRead, useTask } from "../lib/api";
 import { choose, nextDate } from "../lib/rules";
-import { day, km, money, requestData, salemArea } from "../lib/core";
+import { day, inRange, km, money, requestData } from "../lib/core";
 import type { Booking, Point, Service, Visit, Slots } from "../lib/model";
 type Draft = {
   step: number;
@@ -333,11 +333,11 @@ export function BookingFlow({ initial: b }: { initial: Booking }) {
           {loading && !data && <Loading />}
           {p &&
             data &&
-            (!p.active || !p.verified || !salemArea(p) ? (
+            (!p.active || !p.verified || !inRange(p) ? (
               <p role="alert">
                 {t(
-                  "This practice is unavailable in Salem. Choose another.",
-                  "இந்த மையம் சேலத்தில் கிடைக்கவில்லை. வேறு மையத்தைத் தேர்வு செய்யவும்.",
+                  "This practice is unavailable. Choose another.",
+                  "இந்த மையம் கிடைக்கவில்லை. வேறு மையத்தைத் தேர்வு செய்யவும்.",
                 )}
               </p>
             ) : (

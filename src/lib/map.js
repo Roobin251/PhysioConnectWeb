@@ -1,10 +1,24 @@
 import {project,unproject,escapeHTML as e,money} from './core.js';
 
 // Only visible OSM raster tiles are requested. The browser handles standard HTTP caching.
-export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,onSelect,selected,reset=center,translate=(v)=>v}){
+export function mountMap(el,{center,zoom=12,points=[],radiusKm,pick=false,onMove,onPick,onSelect,selected,reset=center,translate=(v)=>v}){
  let pos={...center},z=zoom,drag=null,highlight=selected,failed=false;
  el.innerHTML='<div class="canvas" tabindex="0" role="region" aria-label="OpenStreetMap. Use the arrow and plus or minus keys."><div class="plane"><div class="tiles"></div><div class="markers"></div></div></div><span class="cross"></span><div class="mapControls"><button type="button" aria-label="Zoom in" data-z="1">+</button><button type="button" aria-label="Zoom out" data-z="-1">−</button><button type="button" aria-label="Recenter" data-z="reset">◎</button></div><div class="attribution"><a rel="noopener" target="_blank" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div><div class="tileError" hidden></div>';
  const surface=el.querySelector('.canvas'), plane=el.querySelector('.plane'), tiles=el.querySelector('.tiles'),pins=el.querySelector('.markers'),warn=el.querySelector('.tileError');
+ // Web Mercator scale varies with latitude. Only the results map opens at radius scale.
+ const diameter=(point,level)=>2*radiusKm*256*2**level/(2*Math.PI*6371*Math.cos(point.lat*Math.PI/180));
+ function initialZoom(point){
+  if(!radiusKm)return zoom;
+  const available=Math.max(1,Math.min(el.clientWidth,el.clientHeight)-64);
+  return Math.max(8,Math.min(18,Math.floor(Math.log2(available/diameter(point,0)))));
+ }
+ const ring=radiusKm?document.createElement('div'):null;
+ if(ring){
+  ring.className='searchRadius';
+  ring.setAttribute('aria-hidden','true');
+  plane.insertBefore(ring,pins);
+  z=initialZoom(center);
+ }
  function move(p,zoom=z,notify=true){
   pos=p;z=Math.max(8,Math.min(18,zoom));draw();
   if(notify)onMove?.(pos,z);
@@ -12,6 +26,11 @@ export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,o
  function draw(){
   if(!el.isConnected||!el.clientWidth)return;
   const w=el.clientWidth,h=el.clientHeight,mid=project(pos,z),left=mid.x-w/2,top=mid.y-h/2;
+  if(ring){
+   const size=diameter(pos,z);
+   ring.hidden=size>Math.hypot(w,h)+4;
+   if(!ring.hidden)ring.style.width=ring.style.height=size+'px';
+  }
   const live=new Set();
   for(let i=Math.floor(left/256);i<Math.ceil((left+w)/256);i++)for(let j=Math.floor(top/256);j<Math.ceil((top+h)/256);j++){
    if(i<0||j<0||i>=2**z||j>=2**z) continue;
@@ -39,11 +58,11 @@ export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,o
    btn.style.left=x+'px';btn.style.top=y+'px';btn.title=members.map(item=>item.fullName).join(', ');
    btn.textContent=members.length>1?String(members.length):money(p.fromPrice);
    btn.setAttribute('aria-label',btn.title);
-   btn.onclick=()=>{if(members.length>1&&z<18)move({lat:p.lat,lng:p.lng},z+2,false);else onSelect?.(p.id)};
+   btn.onclick=()=>{if(members.length>1&&z<18)move({lat:p.lat,lng:p.lng},z+2);else onSelect?.(p.id)};
    pins.append(btn);
   });
  }
- el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>b.dataset.z==='reset'?move({...reset},zoom):move(pos,z+Number(b.dataset.z),false));
+ el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>b.dataset.z==='reset'?move({...reset},initialZoom(reset)):move(pos,z+Number(b.dataset.z),false));
  if(pick){
    let wheel=0;
    surface.addEventListener('wheel',ev=>{
@@ -84,7 +103,10 @@ export function mountMap(el,{center,zoom=12,points=[],pick=false,onMove,onPick,o
  const obs=new ResizeObserver(draw);obs.observe(el);localize();draw();
  return {update(center,items,language){
    translate=language;localize();points=items;
-   if(pos.lat!==center.lat||pos.lng!==center.lng)pos=center;
+   if(pos.lat!==center.lat||pos.lng!==center.lng){
+    pos=reset=center;
+    if(ring)z=initialZoom(center);
+   }
    draw()
  },destroy(){obs.disconnect();el.replaceChildren()}};
 }

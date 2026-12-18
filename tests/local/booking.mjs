@@ -153,6 +153,22 @@ test("Concurrent requests cannot occupy overlapping 30-minute intervals", async 
   );
   assert((await s.forPatient("nearby", cities.Salem)).profiles.length === 2);
 });
+test("Discovery follows the patient pin outside Salem and checks home coverage separately", async () => {
+  const { call, patient, distant } = await isolatedCare();
+  const nearby = async (offset, mode = "Clinic") => {
+    const point = {
+      lat: cities.Salem.lat + 0.468 + (offset * 180) / (6371 * Math.PI),
+      lng: cities.Salem.lng,
+    };
+    return (
+      await call("nearby", { ...point, mode }, patient.token)
+    ).profiles.map((p) => p.id);
+  };
+  assert.deepEqual(await nearby(29.99), [distant.id]);
+  assert.deepEqual(await nearby(30.01), []);
+  assert.deepEqual(await nearby(9, "Home"), [distant.id]);
+  assert.deepEqual(await nearby(11, "Home"), []);
+});
 test("Private fields are absent from discovery, shared per visit only with permission", async () => {
   const { forPatient, payload, request } = await setup();
   const result = await forPatient("nearby", cities.Salem);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
-import {cities,cityName,escapeHTML,day,km,project,unproject,salemArea,choices,requestData,sortProfiles,windowsValid,visitState} from "../src/lib/core.js";
+import {cities,cityName,escapeHTML,day,km,project,unproject,inRange,choices,requestData,sortProfiles,windowsValid,visitState} from "../src/lib/core.js";
 
 const origin="https://test.invalid";
 const key="b".repeat(64);
@@ -11,10 +11,11 @@ function call(data,env={},extra={},verb="POST"){
  return worker.fetch(req,env);
 }
 const stub=fn=>({CARE:{fetch:async r=>fn(r)}});
-test("default city and geographic pilot boundary",()=>{
+test("Salem is the default but any valid map centre is allowed",()=>{
  assert.equal(cityName(null),"Salem");assert.equal(cityName("Bengaluru"),"Salem");
- assert.equal(cityName("Chennai"),"Chennai");assert.equal(salemArea(cities.Chennai),false);
- assert.ok(salemArea(cities.Salem));assert.ok(km(cities.Salem,cities.Chennai)>200);
+ assert.equal(cityName("Chennai"),"Chennai");assert.ok(inRange(cities.Chennai));
+ assert.ok(inRange(cities.Salem));assert.ok(km(cities.Salem,cities.Chennai)>200);
+ assert.ok(!inRange({lat:NaN,lng:0}));assert.ok(!inRange({lat:0,lng:181}));
 });
 test("map coordinates round trip at all supported zoom levels",()=>{
  for(let zoom=8;zoom<=18;zoom++)for(const c of Object.values(cities)){
@@ -29,6 +30,7 @@ test("excluded and unverified listings are never rendered",()=>{
  const p={...cities.Salem,verified:true,active:true,km:5,fromPrice:12000,id:"a"};
  const rows=[p,{...p,id:"b",fromPrice:500},{...p,verified:false},{...p,active:false},{...p,km:31}];
  assert.equal(sortProfiles(rows,"fee").length,2);assert.equal(sortProfiles(rows,"fee")[0].id,"b");
+ assert.deepEqual(sortProfiles([{...p,km:30},{...p,km:30.001}],"nearest").map(x=>x.km),[30]);
 });
 test("slots expire and only the right participants can act",()=>{
  const visit={start:500,end:600,status:"REQUESTED",expires:300};

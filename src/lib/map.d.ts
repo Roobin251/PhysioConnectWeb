@@ -5,6 +5,7 @@ export function mountMap(
     center: Point;
     pick: boolean;
     points: Match[];
+    radiusKm?: number;
     translate: Translate;
     onMove: (p: Point) => void;
     onSelect: (id: string) => void;

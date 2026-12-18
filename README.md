@@ -1,8 +1,8 @@
-# PhysioConnect Web | Salem pilot
+# PhysioConnect Web
 
 [Open PhysioConnect](https://physioconnect.roobinapps.workers.dev/) · [Android early access](https://physioconnect.roobinapps.workers.dev/#/android) · [Android 2.6 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.6)
 
-Search for a physiotherapist in Salem, request a visit and message your practice in English or Tamil. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
+Find verified physiotherapists within 30 km of your location or a chosen pin, request a visit and message your practice in English or Tamil. Salem is the default starting point. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
 
 Use the Android page to get the signed APK for Android 7.0 or later, read the installation steps or check its SHA-256. The desktop page has a QR code for opening the same page on your phone. This repository contains the React website and gateway. The Android installer is attached to the release.
 
@@ -14,7 +14,7 @@ Use **[the compiled preview](http://127.0.0.1:8788/)** on the development PC. If
 | --- | --- | --- |
 | Patient | patient@example.invalid | ExampleOnly123 |
 | Practitioner | practice@example.invalid | ExampleOnly123 |
-| Outside the pilot | outside@example.invalid | ExampleOnly123 |
+| Practitioner 52 km north of Salem | outside@example.invalid | ExampleOnly123 |
 
 Try both roles in separate browser profiles or use a private window for the second person. Choose Fairlands from the area selector, type **knee**, choose **Home visit** and set the maximum to **₹500**. Open Anitha R., choose an available time and submit a fictional address with a confirmed pin. Review the request from **Today** in the practitioner window. Return to **My visits** as the patient. The normal preview seeds accounts without OTP delivery. The browser test for OTP uses an isolated delivery callback.
 

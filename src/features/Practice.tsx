@@ -4,7 +4,7 @@ import { useApp } from "../app/context";
 import { Button, Next, Field, ErrorText, Steps } from "../components/ui";
 import Map, { Locator } from "../components/Map";
 import { api, useTask } from "../lib/api";
-import { cities, salemArea, money } from "../lib/core";
+import { cities, inRange, money } from "../lib/core";
 import { modes, type Service, type Point } from "../lib/model";
 import { AccountTools } from "./Account";
 import { Visibility } from "./Visits";
@@ -151,8 +151,7 @@ export function Practice({ clinic = false }: { clinic?: boolean }) {
   };
   const update = (id: string, o: Partial<Service>) =>
     edit(services.map((s) => (s.id === id ? { ...s, ...o } : s)));
-  const oldOutside = p && p.lat === point.lat && p.lng === point.lng;
-  const out = !salemArea(point) && !oldOutside;
+  const invalidPin = !inRange(point);
   const coverage =
     services.some((s) => s.mode === "Home") && !Number(draft.radius);
   const advance = (n: number) => {
@@ -176,7 +175,7 @@ export function Practice({ clinic = false }: { clinic?: boolean }) {
             if (
               (step === 0 &&
                 ((!p?.hasProof && !proof) || (!!proof && !readable))) ||
-              (step === 1 && out) ||
+              (step === 1 && invalidPin) ||
               (step === 2 && coverage)
             ) {
               mark(true);
@@ -315,11 +314,11 @@ export function Practice({ clinic = false }: { clinic?: boolean }) {
                   confirm(false);
                 }}
               />
-              {out && (
+              {invalidPin && (
                 <p className="error">
                   {t(
-                    "Choose a public clinic inside the 30 km Salem pilot.",
-                    "சேலத்திலிருந்து 30 கி.மீ.க்குள் உள்ள மையத்தைத் தேர்வு செய்யவும்.",
+                    "Choose a valid clinic location on the map.",
+                    "வரைபடத்தில் சரியான மைய இருப்பிடத்தைத் தேர்வு செய்யவும்.",
                   )}
                 </p>
               )}

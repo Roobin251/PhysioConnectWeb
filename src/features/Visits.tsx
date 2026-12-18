@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../app/context";
 import { api, useRead, useTask } from "../lib/api";
-import { choices, day, km, money, salemArea } from "../lib/core";
+import { choices, day, inRange, km, money } from "../lib/core";
 import { groups } from "../lib/rules";
 import type { Visit, Status, Translate, Practice } from "../lib/model";
 import {
@@ -38,7 +38,7 @@ export function labels(t: Translate) {
 }
 export function Visibility({ p }: { p: Practice }) {
   const { t, go } = useApp();
-  const outside = !salemArea(p),
+  const eligible = p.verified && inRange(p) && p.services.length && p.schedule,
     hasHours = [
       ...Object.values(p.schedule?.weekly || {}),
       ...Object.values(p.schedule?.exceptions || {}),
@@ -59,12 +59,10 @@ export function Visibility({ p }: { p: Practice }) {
       t("Directory", "பட்டியல்"),
       !p.active
         ? t("Inactive", "செயலற்றது")
-        : outside
-          ? t("Outside Salem", "சேலத்திற்கு வெளியே")
-          : p.salemListed
-            ? t("Listed in Salem", "சேலம் பட்டியலில் உள்ளது")
-            : t("Listing unavailable", "பட்டியல் கிடைக்கவில்லை"),
-      "profile",
+        : eligible
+          ? t("Listed nearby", "அருகிலுள்ள தேடல்களில் தெரியும்")
+          : t("Listing unavailable", "பட்டியல் கிடைக்கவில்லை"),
+      "profile/clinic",
     ],
     [
       t("Availability", "நேரம்"),
@@ -76,7 +74,7 @@ export function Visibility({ p }: { p: Practice }) {
             ? t("Bookable", "முன்பதிவு உண்டு")
             : p.salemListed
               ? t("No openings in 30 days", "30 நாட்களுக்கு நேரம் இல்லை")
-              : t("Check hours", "நேரத்தைப் பார்க்கவும்"),
+              : t("Hours set", "நேரம் அமைக்கப்பட்டது"),
       p.services.length ? "hours" : "profile",
     ],
   ];
@@ -91,19 +89,6 @@ export function Visibility({ p }: { p: Practice }) {
         </button>
       ))}
       {p.feedback && <p className="hint">{p.feedback}</p>}
-      {outside && (
-        <div className="hint">
-          {p.verified &&
-            t("Your practice is verified. ", "உங்கள் சான்றுகள் சரிபார்க்கப்பட்டன. ")}
-          {t(
-            "This clinic is outside the 30 km Salem pilot and won’t appear in Salem search.",
-            "சேலத்தின் 30 கி.மீ. எல்லைக்கு வெளியே உள்ளதால் இந்த மையம் சேலம் தேடலில் தோன்றாது.",
-          )}
-          <Button tone="quiet" onClick={() => go("profile/clinic")}>
-            {t("Review clinic pin", "மையத்தின் இடத்தைச் சரிபார்")}
-          </Button>
-        </div>
-      )}
     </section>
   );
 }
