@@ -97,10 +97,10 @@ for (const width of [360, 390])
         await p.goto("/");
         await p.locator(".search input").fill("knee");
         await btn(p, "Home visit").click();
-        await btn(p.locator(".tools"), "Salem").click();
+        await btn(p.locator(".tools"), "Choose district").click();
         await btn(p, "Use my location").click();
         await expect(p.getByText(/Precise location unavailable/)).toBeVisible();
-        await btn(p, "Fairlands").click();
+        await p.locator("dialog [data-district]").selectOption("Salem");
         await btn(p, "Search this area").click();
         await p.locator(".tools button").nth(1).click();
         await p.locator("input[type=number]").fill("500");
@@ -204,7 +204,7 @@ for (const width of [360, 390])
           .click();
         await expect(d.locator("dialog a")).toHaveAttribute(
           "href",
-          "https://www.google.com/maps/dir/?api=1&destination=11.672%2C78.14",
+          "https://www.google.com/maps/dir/?api=1&destination=11.6538%2C78.1554",
         );
         await expect(d.locator("dialog a")).toHaveAttribute(
           "rel",
@@ -246,13 +246,13 @@ test("public Android download has a working header path and link in both languag
     await p.locator('header a[href="#/android"]:visible').click();
     await expect(p.locator(".apk")).toHaveAttribute(
       "href",
-      "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.6/PhysioConnect-2.6.apk",
+      "https://github.com/Roobin251/PhysioConnectWeb/releases/download/android-v2.7/PhysioConnect-2.7.apk",
     );
     await expect(p.locator(".downloadHero small")).toContainText(
-      "v2.6 · 52.4 MB",
+      "v2.7 · 52.6 MB",
     );
     await expect(p.locator(".install code")).toHaveText(
-      "cc234674b0346d3911694ee013df9668d8af8000a2f0bd3611c2db9aa35b5c2d",
+      "7f4745a7e2926ed9e04d61e2c13253355b344f6d027686001d30c9493116f156",
     );
     await expect(p.locator("dialog")).toHaveCount(0);
     await fit(p);
@@ -263,11 +263,11 @@ test("public Android download has a working header path and link in both languag
       });
     await p.locator(".lang").click();
     await expect(p.locator(".install ol")).toContainText(
-      "PhysioConnect-2.6.apk",
+      "PhysioConnect-2.7.apk",
     );
     await expect(p.locator(".apk")).toHaveAttribute(
       "href",
-      /\/android-v2\.6\/PhysioConnect-2\.6\.apk$/,
+      /\/android-v2\.7\/PhysioConnect-2\.7\.apk$/,
     );
     await fit(p);
     await p.locator(".lang").click();
@@ -356,6 +356,36 @@ test("new patient onboarding, saved details, restricted account screens", async 
   await expect(p.locator("dialog")).toBeVisible();
   await expect(p.locator("textarea[name=accessNeeds]")).toHaveCount(0);
 });
+test("English and Tamil district selection persists without storing a precise pin", async ({
+  page: p,
+}) => {
+  await guard(p);
+  await p.setViewportSize({ width: 360, height: 780 });
+  await p.goto("/");
+  await expect(p.locator(".hero .eyebrow")).toHaveText("Tamil Nadu");
+  await btn(p.locator(".tools"), "Choose district").click();
+  const options = p.locator("dialog [data-district]");
+  await expect(options.locator("option:enabled")).toHaveCount(38);
+  await options.selectOption("Tiruchirappalli");
+  await fit(p);
+  await p.screenshot({ path: ".local/choose-district.png", animations: "disabled" });
+  await btn(p, "Search this area").click();
+  await expect(p.locator(".hero .eyebrow")).toContainText(
+    "Tiruchirappalli, Tamil Nadu",
+  );
+  await p.reload();
+  await expect(p.locator(".tools .area")).toHaveText("Tiruchirappalli");
+  await p.locator(".lang").click();
+  await expect(p.locator(".tools .area")).toHaveText("திருச்சிராப்பள்ளி");
+  for (const width of [320, 390, 960, 1121, 1360]) {
+    await p.setViewportSize({ width, height: 840 });
+    await fit(p);
+  }
+  await p.locator(".tools .area").click();
+  await options.selectOption("Chennai");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".tools .area")).toHaveText("திருச்சிராப்பள்ளி");
+});
 test("GPS and manual searches follow a 30 km radius outside Salem through booking", async ({
   page: p,
   context,
@@ -372,6 +402,9 @@ test("GPS and manual searches follow a 30 km radius outside Salem through bookin
   await login(p, "patient");
   const cards = p.locator("article.practice");
   const tools = p.locator(".tools");
+  await btn(tools, "Choose district").click();
+  await p.locator("dialog [data-district]").selectOption("Salem");
+  await btn(p, "Search this area").click();
   await expect(cards).toHaveCount(2);
   await btn(tools, "Salem").click();
   await btn(p, "Use my location").click();
@@ -392,16 +425,19 @@ test("GPS and manual searches follow a 30 km radius outside Salem through bookin
   await p.locator("dialog .actions .primary").click();
   await expect(p.locator(".slots button").first()).toBeVisible();
   await p.keyboard.press("Escape");
-  await btn(tools, "Selected area").click();
-  await btn(p.locator("dialog"), "Chennai").click();
+  expect(await p.evaluate(() => localStorage.getItem("pc.city"))).toBeNull();
+  await btn(tools, "Dharmapuri").click();
+  await p.locator("dialog [data-district]").selectOption("Chennai");
   await btn(p, "Search this area").click();
   await expect(p.getByText("No matching practices")).toBeVisible();
   await expect(cards).toHaveCount(0);
   await expect(p.locator(".mapPin")).toHaveCount(0);
+  await expect(btn(tools, "Chennai")).toBeVisible();
+  // East of Chennai this 30 km viewport moves the pin offshore.
   await p.locator(".canvas").press("ArrowRight");
   await expect(btn(tools, "Selected area")).toBeVisible();
   await btn(tools, "Selected area").click();
-  await btn(p.locator("dialog"), "Salem").click();
+  await p.locator("dialog [data-district]").selectOption("Salem");
   await btn(p, "Search this area").click();
   await expect(cards).toHaveCount(2);
 });

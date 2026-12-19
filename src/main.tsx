@@ -44,7 +44,8 @@ const BookingFlow = lazy(() =>
 import { Button, ErrorText, Loading } from "./components/ui";
 import { api, useRead, Failure } from "./lib/api";
 import { defaults } from "./lib/rules";
-import { cities, time } from "./lib/core";
+import { time } from "./lib/core";
+import { savedArea, namedDistrict } from "./lib/district";
 import type { Booking, Session } from "./lib/model";
 
 class Boundary extends Component<{ children: ReactNode }> {
@@ -67,11 +68,17 @@ function App() {
   const [session, setSession] = useState<Session>(),
     [ta, language] = useState(() => localStorage.getItem("pc.lang") === "ta");
   const t = useCallback((en: string, tm: string) => (ta ? tm : en), [ta]);
-  const [search, setSearch] = useState(() =>
-    localStorage.getItem("pc.city") === "Chennai"
-      ? { ...defaults(), point: cities.Chennai }
-      : defaults(),
-  );
+  const [search, setSearch] = useState(() => ({
+    ...defaults(),
+    ...savedArea(),
+  }));
+  useEffect(() => {
+    if (!search.areaChosen) return;
+    // Never save GPS coordinates or custom pins to the browser.
+    const district = namedDistrict(search.point);
+    if (district) localStorage.setItem("pc.city", district.name);
+    else localStorage.removeItem("pc.city");
+  }, [search.point, search.areaChosen]);
   const [booking, book] = useState<Booking>(),
     [help, setHelp] = useState(false),
     [message, notice] = useState(""),
@@ -81,7 +88,8 @@ function App() {
     [error, fail] = useState<unknown>(),
     [now, clock] = useState(Date.now),
     [online, connect] = useState(navigator.onLine);
-  const { pathname } = useLocation(),
+  const currentLocation = useLocation();
+  const { pathname } = currentLocation,
     navigate = useNavigate();
   const doctor = session?.me.role === "therapist",
     home = doctor ? "today" : "explore",
@@ -138,7 +146,7 @@ function App() {
     setSession(undefined);
     prompt(undefined);
     book(undefined);
-    setSearch(defaults());
+    setSearch({ ...defaults(), ...savedArea() });
     setHelp(false);
     newest.current = undefined;
     reminders.current = false;
@@ -266,8 +274,9 @@ function App() {
       ?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [
-    path,
-    sub,
+    // Rapidly reopening the same protected URL can coalesce two transitions.
+    // Handle the new navigation even when its final pathname hasn't changed.
+    currentLocation,
     route,
     session,
     loading,
@@ -462,7 +471,7 @@ function App() {
             )}
         </Suspense>
         <footer className="row justify-between">
-          <span>PhysioConnect · {t("Early access", "முன்வெளியீடு")}</span>
+          <span>PhysioConnect</span>
           <Button tone="quiet" onClick={ctx.help}>
             {t("Help & privacy", "உதவியும் தனியுரிமையும்")}
           </Button>

@@ -1,8 +1,10 @@
 # PhysioConnect Web
 
-[Open PhysioConnect](https://physioconnect.roobinapps.workers.dev/) · [Android early access](https://physioconnect.roobinapps.workers.dev/#/android) · [Android 2.6 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.6)
+[Open PhysioConnect](https://physioconnect.cloud/) · [Download Android](https://physioconnect.cloud/#/android) · [Android 2.7 release](https://github.com/Roobin251/PhysioConnectWeb/releases/tag/android-v2.7)
 
-Find verified physiotherapists within 30 km of your location or a chosen pin, request a visit and message your practice in English or Tamil. Salem is the default starting point. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
+Select a Tamil Nadu district, use GPS or place a pin to find verified physiotherapists within 30 km. A district choice starts at its headquarters. Move the pin to search another part of the district. The distance filter crosses district lines. Patients can view clinic pins and directions in Google Maps. Practitioners can set their clinic pin on OpenStreetMap and get directions to a confirmed home visit. The app and website share one account.
+
+District names follow the [Tamil Nadu district list](https://lokbhavan.tn.gov.in/districts-of-tamil-nadu/). The web and Android clients use the same [simplified boundaries and headquarters](https://github.com/datta07/INDIAN-SHAPEFILES) for local labels. See the [data license](public/tn-districts-license.txt). Boundaries are approximate. Only a named district selection is saved to local preferences. GPS and custom pins keep their original coordinates for the current search.
 
 Use the Android page to get the signed APK for Android 7.0 or later, read the installation steps or check its SHA-256. The desktop page has a QR code for opening the same page on your phone. This repository contains the React website and gateway. The Android installer is attached to the release.
 
@@ -16,7 +18,7 @@ Use **[the compiled preview](http://127.0.0.1:8788/)** on the development PC. If
 | Practitioner | practice@example.invalid | ExampleOnly123 |
 | Practitioner 52 km north of Salem | outside@example.invalid | ExampleOnly123 |
 
-Try both roles in separate browser profiles or use a private window for the second person. Choose Fairlands from the area selector, type **knee**, choose **Home visit** and set the maximum to **₹500**. Open Anitha R., choose an available time and submit a fictional address with a confirmed pin. Review the request from **Today** in the practitioner window. Return to **My visits** as the patient. The normal preview seeds accounts without OTP delivery. The browser test for OTP uses an isolated delivery callback.
+Try both roles in separate browser profiles or use a private window for the second person. Choose Salem from the district selector, type **knee**, choose **Home visit** and set the maximum to **₹500**. Open Anitha R., choose an available time and submit a fictional address with a confirmed pin. Review the request from **Today** in the practitioner window. Return to **My visits** as the patient. The normal preview seeds accounts without OTP delivery. The browser test for OTP uses an isolated delivery callback.
 
 ## Screenshots
 

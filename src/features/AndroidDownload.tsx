@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   Download,
-  Smartphone,
   Navigation,
   CalendarCheck,
   MessageCircle,
@@ -48,10 +47,6 @@ export function AndroidDownload() {
       </a>
       <section className="downloadHero">
         <div className="stack items-start">
-          <div className="eyebrow">
-            <Smartphone />
-            {t("Salem pilot · Early access", "சேலம் சோதனைத் திட்டம் · முன்வெளியீடு")}
-          </div>
           <h1>
             {t("PhysioConnect for Android", "ஆண்ட்ராய்டுக்கான PhysioConnect")}
           </h1>
@@ -106,8 +101,8 @@ export function AndroidDownload() {
         <h2>{t("Install on your phone", "மொபைலில் நிறுவுவது எப்படி")}</h2>
         <p>
           {t(
-            "This early access version is distributed directly through our GitHub Releases page. It isn’t listed on Google Play.",
-            "இந்த முன்வெளியீடு GitHub வழியாக வழங்கப்படுகிறது. Google Play இல் இன்னும் கிடைக்கவில்லை.",
+            "Download the APK from our GitHub Releases page. It isn’t listed on Google Play.",
+            "GitHub வெளியீட்டுப் பக்கத்திலிருந்து APK கோப்பைப் பதிவிறக்கவும். இது Google Play இல் இன்னும் கிடைக்கவில்லை.",
           )}
         </p>
         <ol>

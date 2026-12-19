@@ -29,7 +29,8 @@ import {
   Next,
 } from "../components/ui";
 import { useRead } from "../lib/api";
-import { cities, inRange, money, SEARCH_RADIUS_KM } from "../lib/core";
+import { inRange, money, SEARCH_RADIUS_KM } from "../lib/core";
+import { center, districts, namedDistrict, useDistrict } from "../lib/district";
 import { defaults, eligible, groups } from "../lib/rules";
 import {
   modes,
@@ -71,78 +72,84 @@ const shortcuts = [
     "M12 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M11 26a8 8 0 1 1 0-16 8 8 0 1 1 0 16M15 9l3 8h6l4 10h-4m-7-14h6",
   ],
 ];
-function preset(point: Point) {
-  return Object.entries(cities).find(
-    ([, p]) => p.lat === point.lat && p.lng === point.lng,
-  )?.[0];
-}
 function Area({ close }: { close: () => void }) {
-  const { search, setSearch, t } = useApp(),
-    [point, set] = useState(search.point);
-  function apply() {
-    setSearch((s) => ({ ...s, point }));
-    // Remember named shortcuts only. Precise locations stay in memory.
-    const city = preset(point);
-    if (city) localStorage.setItem("pc.city", city);
-    close();
+  const { search, setSearch, t } = useApp();
+  const [point, setPoint] = useState(search.point);
+  const [chosen, choose] = useState(!!search.areaChosen);
+  const district = useDistrict(chosen ? point : undefined);
+  function move(p: Point) {
+    choose(true);
+    setPoint(p);
   }
   return (
     <Modal
       title={t("Choose your area", "பகுதியைத் தேர்வு செய்யவும்")}
       close={close}
     >
-      <p>
-        {t(
-          `Use your location or move the pin to find practices within ${SEARCH_RADIUS_KM} km. OpenStreetMap receives the area you view.`,
-          `உங்கள் இருப்பிடத்தைப் பயன்படுத்தவும் அல்லது வரைபடத்தில் இடத்தைக் குறிக்கவும். ${SEARCH_RADIUS_KM} கி.மீ.க்குள் உள்ள மையங்களைக் காணலாம். நீங்கள் பார்க்கும் பகுதி OpenStreetMap உடன் பகிரப்படும்.`,
+      <Field label={t("Tamil Nadu district", "தமிழ்நாடு மாவட்டம்")}>
+        <select
+          data-district
+          value={district?.name || ""}
+          onChange={(event) => {
+            const next = districts.find((d) => d.name === event.target.value);
+            if (next) move(center(next));
+          }}
+        >
+          <option disabled value="">
+            {chosen
+              ? t("Selected area", "தேர்ந்த பகுதி")
+              : t("Choose district", "மாவட்டத்தைத் தேர்வு செய்")}
+          </option>
+          {districts.map((d) => (
+            <option key={d.name} value={d.name}>
+              {t(d.name, d.ta)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="row justify-between">
+        <Locator key={point.lat + "/" + point.lng} use={move} />
+        {district && !namedDistrict(point) && (
+          <Button tone="quiet" onClick={() => move(center(district))}>
+            {t("District centre", "மாவட்டத் தலைமையகம்")}
+          </Button>
         )}
-      </p>
-      <div className="row">
+      </div>
+      <PracticeMap point={point} onMove={move} radiusKm={SEARCH_RADIUS_KM} />
+      <small>
+        {t(
+          "Find practices within 30 km of the pin. OpenStreetMap receives the area you view.",
+          "தேர்ந்த இடத்திலிருந்து 30 கி.மீ.க்குள் உள்ள மையங்களைத் தேடுங்கள். நீங்கள் பார்க்கும் பகுதி OpenStreetMap உடன் பகிரப்படும்.",
+        )}
+      </small>
+      <div className="actions row">
         <Button
-          tone={preset(point) === "Salem" ? "soft" : "outline"}
-          onClick={() => set(cities.Salem)}
+          className="w-full"
+          disabled={!chosen || !inRange(point)}
+          onClick={() => {
+            setSearch((s) => ({ ...s, point, areaChosen: true }));
+            close();
+          }}
         >
-          {t("Salem", "சேலம்")}
-        </Button>
-        <Button
-          tone={preset(point) === "Chennai" ? "soft" : "outline"}
-          onClick={() => set(cities.Chennai)}
-        >
-          {t("Chennai", "சென்னை")}
+          {t("Search this area", "இந்தப் பகுதியில் தேடு")}
         </Button>
       </div>
-      <Locator use={set} />
-      <div className="row">
-        <Button tone="outline" onClick={() => set({ lat: 11.672, lng: 78.14 })}>
-          {t("Fairlands", "ஃபேர்லாண்ட்ஸ்")}
-        </Button>
-        <Button
-          tone="outline"
-          onClick={() => set({ lat: 11.677, lng: 78.151 })}
-        >
-          {t("Hasthampatti", "அஸ்தம்பட்டி")}
-        </Button>
-      </div>
-      <PracticeMap point={point} onMove={set} />
-      <Button disabled={!inRange(point)} onClick={apply}>
-        {t("Search this area", "இந்தப் பகுதியில் தேடு")}
-      </Button>
     </Modal>
   );
 }
 export function AreaButton() {
-  const { t, search } = useApp(),
-    city = preset(search.point),
-    [open, set] = useState(false);
+  const { t, search } = useApp();
+  const district = useDistrict(search.areaChosen ? search.point : undefined);
+  const [open, set] = useState(false);
   return (
     <>
       <Button tone="quiet" className="area" onClick={() => set(true)}>
         <MapPin />
-        {city === "Chennai"
-          ? t("Chennai", "சென்னை")
-          : city === "Salem"
-            ? t("Salem", "சேலம்")
-            : t("Selected area", "தேர்ந்த பகுதி")}
+        {district
+          ? t(district.name, district.ta)
+          : search.areaChosen
+            ? t("Selected area", "தேர்ந்த பகுதி")
+            : t("Choose district", "மாவட்டத்தைத் தேர்வு செய்")}
         <ChevronDown />
       </Button>
       {open && <Area close={() => set(false)} />}
@@ -314,13 +321,14 @@ export function Explore() {
     book,
   } = useApp();
   const [filters, setFilters] = useState(false),
+    [chooseArea, setChooseArea] = useState(false),
     [draft, commit] = useState(s);
   useEffect(() => {
     const timeout = setTimeout(() => commit(s), 280);
     return () => clearTimeout(timeout);
   }, [s]);
   const patient = session?.me.role === "patient",
-    city = preset(s.point);
+    district = useDistrict(s.areaChosen ? s.point : undefined);
   const { data, loading, error, refresh } = useRead(
     "nearby",
     {
@@ -330,7 +338,7 @@ export function Explore() {
       rating: draft.rating,
       available: draft.available,
     },
-    patient && inRange(s.point),
+    patient && !!s.areaChosen && inRange(s.point),
     60000,
   );
   const list = eligible(data?.profiles ?? [], s);
@@ -367,11 +375,11 @@ export function Explore() {
         <div className="relative z-1">
           <div className="eyebrow">
             <span className="pulse" />
-            {city === "Chennai"
-              ? t("Chennai, Tamil Nadu", "சென்னை, தமிழ்நாடு")
-              : city === "Salem"
-                ? t("Salem, Tamil Nadu", "சேலம், தமிழ்நாடு")
-                : t("Selected area", "தேர்ந்த பகுதி")}
+            {district
+              ? t(district.name + ", Tamil Nadu", district.ta + ", தமிழ்நாடு")
+              : s.areaChosen
+                ? t("Selected area", "தேர்ந்த பகுதி")
+                : t("Tamil Nadu", "தமிழ்நாடு")}
           </div>
           <h1>
             {t(
@@ -393,6 +401,7 @@ export function Explore() {
               e.preventDefault();
               commit(s);
               if (!session) auth();
+                else if (!s.areaChosen) setChooseArea(true);
               else document.querySelector<HTMLElement>("#results")?.focus();
             }}
           >
@@ -513,7 +522,7 @@ export function Explore() {
           <PracticeMap
             point={s.point}
             radiusKm={SEARCH_RADIUS_KM}
-            onMove={(point) => update({ point })}
+            onMove={(point) => update({ point, areaChosen: true })}
             items={list.filter((p) =>
               p.services.some((v) => v.mode === "Clinic"),
             )}
@@ -534,13 +543,23 @@ export function Explore() {
               </h3>
               <p>
                 {t(
-                  "Listings are private during the pilot. Your search will be here when you return.",
-                  "சோதனைக் காலத்தில் பட்டியலைக் காண உள்நுழைய வேண்டும். உங்கள் தேடல் மாறாது.",
+                  "Sign in to see nearby practices, fees and available times.",
+                  "அருகிலுள்ள மையங்கள், கட்டணங்கள் மற்றும் நேரங்களைக் காண உள்நுழையவும்.",
                 )}
               </p>
             </div>
             <Next onClick={() => auth()}>{t("Sign in", "உள்நுழைய")}</Next>
           </div>
+        ) : !s.areaChosen ? (
+          <Empty title={t("Choose your area", "பகுதியைத் தேர்வு செய்யவும்")}>
+            <p>
+              {t(
+                "Select a district, use your location or move the pin to see nearby practices.",
+                "அருகிலுள்ள மையங்களைக் காண மாவட்டம், உங்கள் இருப்பிடம் அல்லது வரைபடத்தில் ஓர் இடத்தைத் தேர்வு செய்யவும்.",
+              )}
+            </p>
+            <AreaButton />
+          </Empty>
         ) : (
           <>
             <ErrorText error={error} retry={refresh} />
@@ -574,6 +593,7 @@ export function Explore() {
         )}
       </section>
       {filters && <Filter close={() => setFilters(false)} />}
+      {chooseArea && <Area close={() => setChooseArea(false)} />}
     </div>
   );
 }

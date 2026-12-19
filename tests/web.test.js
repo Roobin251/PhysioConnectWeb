@@ -11,8 +11,9 @@ function call(data,env={},extra={},verb="POST"){
  return worker.fetch(req,env);
 }
 const stub=fn=>({CARE:{fetch:async r=>fn(r)}});
-test("Salem is the default but any valid map centre is allowed",()=>{
- assert.equal(cityName(null),"Salem");assert.equal(cityName("Bengaluru"),"Salem");
+test("No district is assumed before selection and any valid map centre is allowed",()=>{
+ assert.equal(cityName(null),undefined);assert.equal(cityName("Bengaluru"),undefined);
+ assert.equal(Object.keys(cities).length,38);assert.equal(cityName("Coimbatore"),"Coimbatore");
  assert.equal(cityName("Chennai"),"Chennai");assert.ok(inRange(cities.Chennai));
  assert.ok(inRange(cities.Salem));assert.ok(km(cities.Salem,cities.Chennai)>200);
  assert.ok(!inRange({lat:NaN,lng:0}));assert.ok(!inRange({lat:0,lng:181}));

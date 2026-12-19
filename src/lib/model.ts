@@ -128,6 +128,7 @@ export type Challenge = {
 };
 export type Translate = (en: string, ta: string) => string;
 export type Search = {
+  areaChosen?: boolean;
   query: string;
   mode: Mode | "";
   fee: string;

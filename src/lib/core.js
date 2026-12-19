@@ -1,5 +1,6 @@
-export const cities={Salem:{lat:11.6538,lng:78.1554},Chennai:{lat:13.088,lng:80.278}};
-export const cityName=v=>Object.hasOwn(cities,v)?v:'Salem';
+import districts from "./districts.json" with {type:"json"};
+export const cities=Object.fromEntries(districts.map(({name,lat,lng})=>[name,{lat,lng}]));
+export const cityName=v=>typeof v==="string" && Object.hasOwn(cities,v)?v:undefined;
 export const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 export const inRange=(p)=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=85&&Math.abs(p.lng)<=180;
 export function km(a,b){

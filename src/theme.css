@@ -282,10 +282,22 @@ nav a,
   font-weight: inherit;
 }
 .top .area {
+  max-width: 240px;
+  overflow-wrap: anywhere;
   border-left: 1px solid var(--line);
   border-radius: 0;
   padding-left: 22px;
   color: var(--ink);
+}
+.area svg {
+  flex-shrink: 0;
+}
+.tools .area {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+dialog:has([data-district]) .map.picker {
+  height: clamp(188px, 32dvh, 270px);
 }
 .join,
 .lang {
