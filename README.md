@@ -56,6 +56,7 @@ The `wrangler.jsonc` service binding points to the live CARE Worker. Use the inc
 The application retains its existing hash-based signed-in routes, while public, crawlable information pages live under `public/` and are included in the Vite build. The Tamil Nadu directory provides links to the district and language selection in the existing app. The Tamil page is the alternate of the English directory. The public pages contain no live practitioner, patient or appointment data.
 
 - `/physiotherapy/tamil-nadu/` and `/ta/physiotherapy/tamil-nadu/`: district directories
+- `/physiotherapy/services/`: public service categories with direct links to supported app filters
 - `/physiotherapy/home-visits/`: home visit guide
 - `/for-practitioners/`: practitioner onboarding guide
 - `/android/`: Android information and official download link (legacy `/#/android` and QR remain unchanged)

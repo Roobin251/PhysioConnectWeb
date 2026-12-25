@@ -22,3 +22,11 @@ test("public language and visit links use a constrained allowlist", () => {
   });
   expect(publicEntry("")).toEqual({ language: undefined, search: {} });
 });
+
+
+test("public service links activate the existing search terms only", () => {
+  for (const need of ["knee", "back", "shoulder", "sports", "post-operative", "mobility"]) {
+    expect(publicEntry("?need=" + need).search).toEqual({ query: need });
+  }
+  expect(publicEntry("?need=admin").search).toEqual({});
+});

@@ -10,9 +10,12 @@ export function publicEntry(query: string): {
   const district = districts.find((d) => d.name === params.get("district"));
   const language = params.get("lang");
   const visit = params.get("visit");
+  const need = params.get("need");
+  const supportedNeeds = ["knee", "back", "shoulder", "sports", "post-operative", "mobility"];
   return {
     language: language === "en" || language === "ta" ? language : undefined,
     search: {
+      ...(need && supportedNeeds.includes(need) ? { query: need } : {}),
       ...(district ? { point: center(district), areaChosen: true } : {}),
       ...(visit === "Home" || visit === "Clinic" || visit === "Online"
         ? { mode: visit }

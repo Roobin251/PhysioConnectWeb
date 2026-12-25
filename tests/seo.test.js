@@ -10,7 +10,7 @@ const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const districts = JSON.parse(read("src/lib/districts.json"));
 
 test("sitemap contains only unique indexable public pages, with canonical HTML and real links", () => {
-  assert.equal(urls.length, 6);
+  assert.equal(urls.length, 7);
   assert.equal(new Set(urls).size, urls.length);
   const homepage = read("index.html");
   for (const url of urls) {
@@ -57,4 +57,11 @@ test("robots declares sitemap and excludes non-public endpoints", () => {
     assert.ok(robots.includes("Disallow: " + path));
   }
   assert.doesNotMatch(robots, /^Disallow: \/$/m);
+});
+
+
+test("service page links target supported app search filters", () => {
+  const html = read("public/physiotherapy/services/index.html");
+  const needs = [...html.matchAll(/href="\/\?need=([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(needs.sort(), ["back", "knee", "mobility", "post-operative", "shoulder", "sports"]);
 });

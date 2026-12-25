@@ -27,7 +27,7 @@ try {
   assert.equal(sitemap.status, 200);
   assert.match(sitemap.headers.get("content-type"), /xml/);
   const urls = [...(await sitemap.text()).matchAll(/<loc>https:\/\/physioconnect\.cloud([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.equal(urls.length, 6);
+  assert.equal(urls.length, 7);
   for (const path of urls) {
     const res = await fetch(origin + path);
     assert.equal(res.status, 200, path);
@@ -68,6 +68,10 @@ try {
   await page.goto(origin + "/ta/physiotherapy/tamil-nadu/");
   await page.locator(".districts").getByRole("link", { name: "சென்னை", exact: true }).click();
   await page.getByText("சென்னை, தமிழ்நாடு", { exact: true }).waitFor();
+  await page.goto(origin + "/physiotherapy/services/");
+  await page.getByRole("link", { name: "Search knee pain physiotherapy" }).click();
+  await page.locator("input[aria-label=Search], input[aria-label=தேடு]").waitFor();
+  assert.equal(await page.locator("input[aria-label=Search], input[aria-label=தேடு]").inputValue(), "knee");
   await page.goto(origin + "/physiotherapy/home-visits/");
   await page.getByRole("link", { name: "Search home visits" }).click();
   await page.locator('button[aria-pressed="true"]').filter({hasText:/Home visit|வீட்டு வருகை/}).waitFor();
@@ -85,7 +89,7 @@ try {
   assert.equal(await page.locator(".districts a").count(), 38);
   if (process.env.PHYSIO_PREVIEW_IMAGE)
     await page.screenshot({path: process.env.PHYSIO_PREVIEW_IMAGE, fullPage: true});
-  console.log("SEO smoke passed: 6 public pages, sitemap, robots, 404, private noindex, no-JS and interactive district/visit/Android links.");
+  console.log("SEO smoke passed: 7 public pages, sitemap, robots, 404, private noindex, no-JS and interactive district/visit/Android links.");
 } finally {
   await browser?.close();
   await mf.dispose();

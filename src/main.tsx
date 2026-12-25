@@ -481,6 +481,7 @@ function App() {
           <div role="navigation" aria-label={t("Care information", "சேவை விவரங்கள்")} className="publicLinks row flex-wrap gap-4 text-sm">
             <a href="/physiotherapy/tamil-nadu/">{t("Find physiotherapy by district", "மாவட்டம் வாரியாக தேடுங்கள் (English)")}</a>
             <a href="/ta/physiotherapy/tamil-nadu/" lang="ta">தமிழ்</a>
+            <a href="/physiotherapy/services/">{t("Physiotherapy services", "சேவைகள் (English)")}</a>
             <a href="/physiotherapy/home-visits/">{t("Home visits", "வீட்டு வருகை (English)")}</a>
             <a href="/for-practitioners/">{t("For practitioners", "நிபுணர்களுக்கு (English)")}</a>
             <a href="/android/">{t("Android app", "ஆண்ட்ராய்டு செயலி")}</a>
