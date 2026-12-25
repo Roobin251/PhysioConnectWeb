@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node tests/local/server.mjs --vite",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test tests/web.test.js && vitest run --configLoader native",
+    "test": "node --test tests/web.test.js tests/seo.test.js && vitest run --configLoader native",
     "integration": "node --test tests/local/booking.mjs",
     "test:browser": "playwright test",
     "build": "npm run typecheck && npm test && vite build --configLoader native",

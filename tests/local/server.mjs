@@ -17,6 +17,8 @@ const types = {
   ".js": "text/javascript",
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
+  ".xml": "application/xml",
+  ".txt": "text/plain; charset=utf-8",
   ".woff2": "font/woff2",
   ".png": "image/png",
 };
@@ -49,7 +51,7 @@ export const mf = new Miniflare({
     },
     ASSETS: async (req) => {
       const path = new URL(req.url).pathname;
-      const f = resolve(root, path === "/" ? "index.html" : "." + path);
+      const f = resolve(root, "." + path + (path.endsWith("/") ? "index.html" : ""));
       const mime = types[extname(f)];
       if (!mime || !f.startsWith(root + sep) || !existsSync(f))
         return new Response(null, { status: 404 });

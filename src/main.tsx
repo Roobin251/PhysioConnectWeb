@@ -46,6 +46,7 @@ import { api, useRead, Failure } from "./lib/api";
 import { defaults } from "./lib/rules";
 import { time } from "./lib/core";
 import { savedArea, namedDistrict } from "./lib/district";
+import { publicEntry } from "./lib/publicEntry";
 import type { Booking, Session } from "./lib/model";
 
 class Boundary extends Component<{ children: ReactNode }> {
@@ -66,11 +67,17 @@ class Boundary extends Component<{ children: ReactNode }> {
 }
 function App() {
   const [session, setSession] = useState<Session>(),
-    [ta, language] = useState(() => localStorage.getItem("pc.lang") === "ta");
+    [ta, language] = useState(() => {
+      const { language: entryLanguage } = publicEntry(window.location.search);
+      return entryLanguage
+        ? entryLanguage === "ta"
+        : localStorage.getItem("pc.lang") === "ta";
+    });
   const t = useCallback((en: string, tm: string) => (ta ? tm : en), [ta]);
   const [search, setSearch] = useState(() => ({
     ...defaults(),
     ...savedArea(),
+    ...publicEntry(window.location.search).search,
   }));
   useEffect(() => {
     if (!search.areaChosen) return;
@@ -470,6 +477,15 @@ function App() {
               </div>
             )}
         </Suspense>
+        {!session && (
+          <div role="navigation" aria-label={t("Care information", "சேவை விவரங்கள்")} className="publicLinks row flex-wrap gap-4 text-sm">
+            <a href="/physiotherapy/tamil-nadu/">{t("Find physiotherapy by district", "மாவட்டம் வாரியாக தேடுங்கள் (English)")}</a>
+            <a href="/ta/physiotherapy/tamil-nadu/" lang="ta">தமிழ்</a>
+            <a href="/physiotherapy/home-visits/">{t("Home visits", "வீட்டு வருகை (English)")}</a>
+            <a href="/for-practitioners/">{t("For practitioners", "நிபுணர்களுக்கு (English)")}</a>
+            <a href="/android/">{t("Android app", "ஆண்ட்ராய்டு செயலி")}</a>
+          </div>
+        )}
         <footer className="row justify-between">
           <span>PhysioConnect</span>
           <Button tone="quiet" onClick={ctx.help}>

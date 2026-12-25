@@ -50,3 +50,16 @@ Use `npm run dev` instead of the preview for live editing. Vite serves port 5173
 ## Deployment boundary
 
 The `wrangler.jsonc` service binding points to the live CARE Worker. Use the included local scripts for development. A production branch push or Wrangler deploy can affect real patients. See [MIGRATION.md](MIGRATION.md) for compatibility and rollback. For each Android update, verify the uploaded APK against the signed file and update `src/lib/androidRelease.ts` and the browser test. The QR code points to the stable download page.
+
+## Public search and SEO
+
+The application retains its existing hash-based signed-in routes, while public, crawlable information pages live under `public/` and are included in the Vite build. The Tamil Nadu directory provides links to the district and language selection in the existing app. The Tamil page is the alternate of the English directory. The public pages contain no live practitioner, patient or appointment data.
+
+- `/physiotherapy/tamil-nadu/` and `/ta/physiotherapy/tamil-nadu/`: district directories
+- `/physiotherapy/home-visits/`: home visit guide
+- `/for-practitioners/`: practitioner onboarding guide
+- `/android/`: Android information and official download link (legacy `/#/android` and QR remain unchanged)
+
+When adding or removing public content, keep `public/sitemap.xml`, the visible navigation, canonical links and `tests/seo.test.js` in sync. Do not include patient, appointment, profile, chat or administrative data in public pages. After an approved deployment, verify the public domain in Google Search Console and submit the sitemap. No ranking is guaranteed.
+
+To verify the compiled website independently of the private service, run `npm run build`, install the Playwright Chromium browser (`npx playwright install chromium`), then run `node tests/seo-smoke.mjs`. It serves the built assets through a local Cloudflare runtime and exercises public pages and signed-out entry links only.

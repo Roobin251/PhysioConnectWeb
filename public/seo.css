@@ -1,0 +1,26 @@
+/* Public information pages: independent of the React application. */
+.seo-page { margin: 0; background: #f5f9fd; color: #28465b; font: 16px/1.65 system-ui, "Noto Sans Tamil", sans-serif; }
+.seo-page *, .seo-fallback * { box-sizing: border-box; }
+.seo-page a, .seo-fallback a { color: #075fca; text-underline-offset: 3px; }
+.seo-page a:focus-visible, .seo-fallback a:focus-visible { outline: 3px solid #075fca; outline-offset: 4px; }
+.seo-page header, .seo-page footer { background: #fff; border-bottom: 1px solid #d9e4ed; }
+.seo-page footer { border-top: 1px solid #d9e4ed; border-bottom: 0; }
+.seo-page .wrap { max-width: 1050px; padding: 24px 24px; margin: auto; }
+.seo-page .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+.seo-page .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; color: #102e45; text-decoration: none; }
+.seo-page nav, .seo-fallback [role="navigation"] { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.seo-page main { padding-block: 32px 50px; }
+.seo-page .hero, .seo-fallback { padding: clamp(20px, 5vw, 46px); background: #eaf3ff; border: 1px solid #d9e4ed; border-radius: 18px; }
+.seo-fallback { max-width: 960px; margin: 32px auto; }
+.seo-page h1, .seo-page h2, .seo-fallback h1 { color: #102e45; line-height: 1.25; margin: 0 0 14px; }
+.seo-page h1, .seo-fallback h1 { font-size: clamp(29px, 5vw, 44px); }
+.seo-page h2 { font-size: clamp(21px, 3vw, 27px); }
+.seo-page .eyebrow { color: #08766d; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.035em; }
+.seo-page .cta { display: inline-block; background: #075fca; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 10px; }
+.seo-page .card { margin-top: 22px; padding: clamp(18px, 4vw, 30px); background: #fff; border: 1px solid #d9e4ed; border-radius: 14px; }
+.seo-page .districts { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 9px; }
+.seo-page .districts a { display: block; padding: 9px 12px; background: #f5f9fd; border: 1px solid #d9e4ed; border-radius: 8px; }
+.seo-page p, .seo-fallback p { max-width: 76ch; }
+.seo-page .skip { position: absolute; left: 10px; top: -100px; padding: 8px; background: white; }
+.seo-page .skip:focus { top: 10px; z-index: 2; }
+.seo-page:lang(ta) h1, .seo-page:lang(ta) h2 { line-height: 1.55; }

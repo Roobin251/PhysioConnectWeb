@@ -847,6 +847,16 @@ dialog .actions {
   width: max-content;
   max-width: 88vw;
 }
+.publicLinks {
+  margin-top: 24px;
+  padding: 12px 0;
+}
+.publicLinks a {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px 0;
+}
 footer {
   color: var(--color-muted);
   padding: 22px 0;

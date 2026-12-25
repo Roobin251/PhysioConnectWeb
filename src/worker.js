@@ -4,7 +4,7 @@ const SESSION = "__Host-physio";
 const OPEN = new Set(["register","login","recover"]);
 const ALLOWED = new Set([...OPEN, "me","role","patient","profile","schedule","nearby","slots","request",
   "appointments","decision","review","chats","messages","send","report","alerts","logout","withdraw"]);
-const security = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'","Referrer-Policy":"no-referrer"};
+const security = {"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'","Referrer-Policy":"no-referrer"};
 function reply(data,status=200,cookie=""){
   return Response.json(data,{status,headers:{...security,...(cookie?{"Set-Cookie":SESSION+"="+cookie+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+(cookie==="expired"?0:604800)}:{})}});
 }

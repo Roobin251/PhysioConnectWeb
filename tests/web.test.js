@@ -58,7 +58,9 @@ test("weekly windows support breaks and reject overlap and non-grid values",()=>
  assert.ok(windowsValid([]));
 });
 test("browser gateway requires same-origin JSON posts and a session",async()=>{
- assert.equal((await call({action:"me"})).status,401);
+ const unauthorized = await call({action:"me"});
+ assert.equal(unauthorized.status,401);
+ assert.equal(unauthorized.headers.get("X-Robots-Tag"),"noindex, nofollow");
  assert.equal((await call({action:"login"},{},{Origin:"https://example.invalid"})).status,403);
  assert.equal((await call({action:"login"},{},{"X-Physio-Web":""})).status,403);
  assert.equal((await call({action:"login"},{},{},'GET')).status,405);
